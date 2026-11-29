@@ -36,9 +36,14 @@ def is_hosted(url: str) -> bool:
     return not parsed.drivername.startswith("sqlite") and parsed.host not in LOCAL_HOSTS
 
 
+def _engine(url: str, hosted: bool):
+    if url.startswith("sqlite"):  # a local file (a test stack): a connection per thread, never shared between them
+        return create_engine(url, connect_args={"check_same_thread": False})
+    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 5 if hosted else 2})
+
+
 hosted = is_hosted(get_settings().database)
-engine = create_engine(get_settings().database, pool_pre_ping=True,
-                       connect_args={"connect_timeout": 5 if hosted else 2})
+engine = _engine(get_settings().database, hosted)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 _down_until = 0.0
 
