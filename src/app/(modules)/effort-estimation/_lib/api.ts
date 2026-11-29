@@ -22,6 +22,8 @@ import type {
   ProjectSummary,
   Recorded,
   SprintRiskResponse,
+  WhatIfRequest,
+  WhatIfResponse,
 } from "./types";
 
 /** This component's endpoints, through the gateway (contracts/effort-estimation). */
@@ -189,6 +191,14 @@ export function useSprintRisk(projectId: string) {
         void queryClient.invalidateQueries({ queryKey: [...effortKeys.all, projectId] });
       }, 1500);
     },
+  });
+}
+
+/** What-if sprint planning (FR16): the sprint as planned and with the changes tried on it; not recorded. */
+export function useWhatIf() {
+  return useMutation({
+    mutationFn: (request: WhatIfRequest) =>
+      gatewayFetch<WhatIfResponse>(`${BASE}/whatif`, { method: "POST", ...json(request) }),
   });
 }
 

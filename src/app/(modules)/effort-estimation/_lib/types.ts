@@ -164,6 +164,45 @@ export interface CompareResponse {
   results: { configuration_id: string; predictions: Prediction[] }[];
 }
 
+// ------------------------------------------------------------------------------------------- what-if planning
+
+/** One change to try on the sprint: take a story out, split it into parts, or add one. */
+export type PlanChange =
+  | { kind: "remove"; story_id: string }
+  | { kind: "split"; story_id: string; parts?: number }
+  | { kind: "add"; story: StoryInput };
+
+export interface WhatIfRequest extends Omit<EstimateRequest, "focus_story_ids"> {
+  changes: PlanChange[];
+}
+
+/** A story in a what-if plan; a split story's parts are "<id>/1", "<id>/2", ... */
+export interface PlannedStory {
+  story_id: string;
+  change: "kept" | "split" | "added";
+  split_from?: string | null;
+  predicted_story_points: number;
+  prediction_interval: { lower: number; upper: number };
+  effort_category: EffortCategory;
+  spillover_probability: number;
+  sprint_risk_level: RiskLevel;
+}
+
+export interface PlanSide {
+  stories: PlannedStory[];
+  sprint: SprintRisk;
+}
+
+/** The sprint as planned (before) and with the changes (after), by the same configuration; not recorded. */
+export interface WhatIfResponse {
+  configuration_id: string;
+  selection_mode: SelectionMode;
+  selection_reason: string;
+  before: PlanSide;
+  after: PlanSide;
+  removed: string[];
+}
+
 // ------------------------------------------------------------------------------------------- models and pins
 
 export interface ModelSummary {

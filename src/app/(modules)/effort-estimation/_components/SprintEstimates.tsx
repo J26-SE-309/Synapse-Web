@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRightIcon, GaugeIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowRightIcon, FlaskConicalIcon, GaugeIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { describeError } from "@/shared/api/gateway";
 import type { SprintPanelProps } from "@/shared/module-slots";
@@ -19,6 +19,7 @@ import type { ModelsResponse, SprintRiskResponse } from "../_lib/types";
 import { SelectionBadge } from "./indicators";
 import { SprintRiskCard } from "./SprintRiskCard";
 import { StoryResults } from "./StoryResults";
+import { WhatIfPlanner } from "./WhatIfPlanner";
 
 const PROJECT_MODEL = "project";
 
@@ -37,9 +38,10 @@ export function SprintEstimates({ project, sprint, stories }: SprintPanelProps) 
   const risk = useSprintRisk(project.id);
   const [model, setModel] = useState(PROJECT_MODEL);
   const [result, setResult] = useState<{ response: SprintRiskResponse; titles: Record<string, string> } | null>(null);
+  const [planning, setPlanning] = useState(false);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const ids = useId();
-  const covered = storiesToEstimate(sprint, stories);
+  const covered = useMemo(() => storiesToEstimate(sprint, stories), [sprint, stories]);
   const left = stories.length - covered.length;
 
   const available = (models.data?.configurations ?? []).filter((entry) => entry.status === "available");
@@ -118,10 +120,13 @@ export function SprintEstimates({ project, sprint, stories }: SprintPanelProps) 
                   Compare them on the <Link href="/effort-estimation/models">Models</Link> page.
                 </FieldDescription>
               </Field>
-              <div className="flex flex-col gap-1 sm:pb-6">
+              <div className="flex flex-wrap gap-2 sm:pb-6">
                 <Button onClick={estimate} disabled={risk.isPending}>
                   {risk.isPending ? <Spinner aria-hidden /> : <SparklesIcon aria-hidden />}
                   Estimate {covered.length} {covered.length === 1 ? "story" : "stories"}
+                </Button>
+                <Button variant="outline" aria-expanded={planning} onClick={() => setPlanning((open) => !open)}>
+                  <FlaskConicalIcon aria-hidden /> What if…
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground sm:pb-8" aria-live="polite">
@@ -143,6 +148,15 @@ export function SprintEstimates({ project, sprint, stories }: SprintPanelProps) 
           ) : null}
         </CardContent>
       </Card>
+
+      {planning && sprint.status !== "closed" && covered.length > 0 ? (
+        <WhatIfPlanner
+          project={project}
+          sprint={sprint}
+          stories={covered}
+          pinnedConfiguration={model === PROJECT_MODEL ? null : model}
+        />
+      ) : null}
 
       {result ? (
         <section aria-labelledby={`${ids}-results`} className="space-y-4">
