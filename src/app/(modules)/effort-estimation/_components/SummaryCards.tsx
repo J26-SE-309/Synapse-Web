@@ -42,6 +42,8 @@ export function SummaryCards({ project }: { project: Project }) {
 
   const data = summary.data;
   const reviewed = Object.values(data.feedback).reduce((total, count) => total + count, 0);
+  const actions = data.recommendation_feedback ?? {};
+  const actionsDecided = (actions.accept ?? 0) + (actions.reject ?? 0);
   const predictedDone = data.mean_spillover_probability == null ? null : 1 - data.mean_spillover_probability;
 
   return (
@@ -95,6 +97,12 @@ export function SummaryCards({ project }: { project: Project }) {
               </div>
             ))}
           </dl>
+          {actionsDecided > 0 ? (
+            <p className="mt-3 text-sm">
+              Suggested actions: <span className="font-medium tabular-nums">{actions.accept ?? 0}</span> accepted,{" "}
+              <span className="font-medium tabular-nums">{actions.reject ?? 0}</span> rejected
+            </p>
+          ) : null}
           {data.pinned > 0 ? (
             <p className="mt-3 text-xs text-muted-foreground">{data.pinned} made by a model you chose.</p>
           ) : null}

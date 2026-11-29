@@ -322,7 +322,10 @@ export interface ProjectSummary {
   by_risk_level: Record<string, number>;
   by_configuration: Record<string, number>;
   pinned: number;
+  /** Decisions on the estimates, the latest per prediction. */
   feedback: Record<string, number>;
+  /** Decisions on the suggested actions, the latest per prediction and action. */
+  recommendation_feedback?: Partial<Record<"accept" | "reject", number>>;
   outcomes: number;
   completed_share?: number | null;
   mean_spillover_probability?: number | null;
