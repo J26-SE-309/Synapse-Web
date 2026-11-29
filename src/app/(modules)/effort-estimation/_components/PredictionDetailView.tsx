@@ -285,6 +285,11 @@ export function PredictionDetailBody({
             </Label>
             <RiskGauge probability={prediction.spillover_probability} level={prediction.sprint_risk_level} />
             <RiskBadge level={prediction.sprint_risk_level} />
+            {prediction.risk_calibration === "team" && prediction.model_spillover_probability != null ? (
+              <p className="max-w-60 text-xs text-muted-foreground">
+                Adjusted for this team from its outcomes; the models alone said {percent(prediction.model_spillover_probability)}.
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col items-center gap-3 p-6 text-center">
             <Label icon={ShieldCheckIcon} className="self-start">

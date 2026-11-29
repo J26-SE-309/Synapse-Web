@@ -126,6 +126,10 @@ export interface Prediction {
   degraded_feature_groups?: string[];
   feature_sources?: Record<string, string>;
   explanation_method?: string;
+  /** Whose calibration the risk has: the models' own, or the team's, learned from its outcomes. */
+  risk_calibration?: "models" | "team";
+  /** With the team's calibration: what the models said before it. */
+  model_spillover_probability?: number | null;
 }
 
 export interface EstimateResponse {
@@ -369,4 +373,36 @@ export interface ProjectSummary {
   completed_share?: number | null;
   mean_spillover_probability?: number | null;
   effort_mae?: number | null;
+}
+
+// ------------------------------------------------------------------------------------------- learning from outcomes
+
+export interface ReliabilityBin {
+  low: number;
+  high: number;
+  count: number;
+  /** Mean probability in the bin. */
+  predicted: number;
+  /** Share of those stories the platform saw at risk. */
+  observed: number;
+}
+
+/**
+ * How the risk probabilities fit the team's recorded outcomes (spilled over, re-estimated or reopened), and whether
+ * the team's own calibration is in use (contracts/effort-estimation/calibration-report.schema.json).
+ */
+export interface CalibrationReport {
+  project_id: string;
+  status: "learning" | "active" | "not helping";
+  outcomes: number;
+  min_outcomes: number;
+  observed_rate?: number | null;
+  mean_model_probability?: number | null;
+  /** The newest outcomes, with the models' probabilities and with the calibration fitted on the older ones. */
+  check?: { outcomes: number; brier_models: number; brier_team: number; ece_models: number; ece_team: number } | null;
+  newest?: { models: ReliabilityBin[]; team: ReliabilityBin[] } | null;
+  calibration?: { slope: number; intercept: number; outcomes: number } | null;
+  reliability: ReliabilityBin[];
+  curve: { model: number; team: number }[];
+  effort: { outcomes: number; mae?: number | null; interval_coverage?: number | null };
 }
