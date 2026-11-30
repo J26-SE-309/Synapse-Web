@@ -1,0 +1,174 @@
+{
+  "project_id": "TUTOR",
+  "status": "active",
+  "outcomes": 40,
+  "min_outcomes": 30,
+  "observed_rate": 0.75,
+  "mean_model_probability": 0.7177,
+  "check": {
+    "outcomes": 12,
+    "brier_models": 0.1888,
+    "brier_team": 0.1882,
+    "ece_models": 0.0731,
+    "ece_team": 0.0752
+  },
+  "newest": {
+    "models": [
+      {
+        "low": 0.6,
+        "high": 0.7,
+        "count": 4,
+        "predicted": 0.6566,
+        "observed": 0.75
+      },
+      {
+        "low": 0.7,
+        "high": 0.8,
+        "count": 7,
+        "predicted": 0.7583,
+        "observed": 0.7143
+      },
+      {
+        "low": 0.8,
+        "high": 0.9,
+        "count": 1,
+        "predicted": 0.8049,
+        "observed": 1.0
+      }
+    ],
+    "team": [
+      {
+        "low": 0.6,
+        "high": 0.7,
+        "count": 4,
+        "predicted": 0.6787,
+        "observed": 0.75
+      },
+      {
+        "low": 0.7,
+        "high": 0.8,
+        "count": 7,
+        "predicted": 0.777,
+        "observed": 0.7143
+      },
+      {
+        "low": 0.8,
+        "high": 0.9,
+        "count": 1,
+        "predicted": 0.8212,
+        "observed": 1.0
+      }
+    ]
+  },
+  "calibration": {
+    "slope": 1.00046,
+    "intercept": 0.100542,
+    "outcomes": 40
+  },
+  "reliability": [
+    {
+      "low": 0.6,
+      "high": 0.7,
+      "count": 16,
+      "predicted": 0.6566,
+      "observed": 0.75
+    },
+    {
+      "low": 0.7,
+      "high": 0.8,
+      "count": 23,
+      "predicted": 0.7564,
+      "observed": 0.7391
+    },
+    {
+      "low": 0.8,
+      "high": 0.9,
+      "count": 1,
+      "predicted": 0.8049,
+      "observed": 1.0
+    }
+  ],
+  "curve": [
+    {
+      "model": 0.05,
+      "team": 0.0549
+    },
+    {
+      "model": 0.1,
+      "team": 0.1093
+    },
+    {
+      "model": 0.15,
+      "team": 0.1632
+    },
+    {
+      "model": 0.2,
+      "team": 0.2165
+    },
+    {
+      "model": 0.25,
+      "team": 0.2692
+    },
+    {
+      "model": 0.3,
+      "team": 0.3214
+    },
+    {
+      "model": 0.35,
+      "team": 0.3731
+    },
+    {
+      "model": 0.4,
+      "team": 0.4243
+    },
+    {
+      "model": 0.45,
+      "team": 0.475
+    },
+    {
+      "model": 0.5,
+      "team": 0.5251
+    },
+    {
+      "model": 0.55,
+      "team": 0.5748
+    },
+    {
+      "model": 0.6,
+      "team": 0.6239
+    },
+    {
+      "model": 0.65,
+      "team": 0.6726
+    },
+    {
+      "model": 0.7,
+      "team": 0.7208
+    },
+    {
+      "model": 0.75,
+      "team": 0.7685
+    },
+    {
+      "model": 0.8,
+      "team": 0.8157
+    },
+    {
+      "model": 0.85,
+      "team": 0.8625
+    },
+    {
+      "model": 0.9,
+      "team": 0.9088
+    },
+    {
+      "model": 0.95,
+      "team": 0.9546
+    }
+  ],
+  "effort": {
+    "outcomes": 40,
+    "mae": 2.085,
+    "interval_coverage": 0.7
+  }
+}

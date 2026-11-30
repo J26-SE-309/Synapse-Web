@@ -24,12 +24,33 @@ import { Spinner } from "@/shared/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
 import { useModels, usePrediction } from "../_lib/api";
-import { DECISION_LABELS, EFFORT_LABELS, hours, interval, label as labelFor, number, percent, points, when } from "../_lib/format";
-import type { ConfidenceBreakdown, PredictionDetail } from "../_lib/types";
+import {
+  ACTION_LABELS,
+  DECISION_LABELS,
+  EFFORT_LABELS,
+  hours,
+  interval,
+  label as labelFor,
+  number,
+  percent,
+  points,
+  when,
+} from "../_lib/format";
+import type { ConfidenceBreakdown, Decision, PredictionDetail, RecommendationAction, RecordedFeedback } from "../_lib/types";
 import { FeedbackControls } from "./FeedbackControls";
 import { ReasonList, RiskBadge, SelectionBadge } from "./indicators";
 import { AllDone, FeatureGroupList, noActionsText, RecommendationList } from "./PredictionDetails";
 import { ConfidenceRing, EffortRange, RiskGauge, ShareBar } from "./visuals";
+
+/** One line of the decision history: on the estimate, or on one suggested action. */
+function decisionTitle(entry: RecordedFeedback): string {
+  const decided = DECISION_LABELS[entry.decision].toLowerCase();
+  if (entry.target === "recommendation" && entry.recommendation_action) {
+    return `${labelFor(ACTION_LABELS, entry.recommendation_action)}: ${decided}`;
+  }
+  const to = entry.decision === "adjust" && entry.adjusted_story_points != null ? ` to ${points(entry.adjusted_story_points)} points` : "";
+  return `Estimate ${decided}${to}`;
+}
 
 function featureValue(value: unknown): string {
   if (value === null || value === undefined) return "—";
@@ -221,7 +242,12 @@ export function PredictionDetailBody({
   recorded?: boolean;
 }) {
   const prediction = data.prediction;
-  const latest = data.feedback.at(-1);
+  // the latest decision counts: on the estimate, and on each suggested action
+  const latest = data.feedback.filter((entry) => (entry.target ?? "estimate") === "estimate").at(-1);
+  const onActions: Partial<Record<RecommendationAction, Decision>> = {};
+  for (const entry of data.feedback) {
+    if (entry.target === "recommendation" && entry.recommendation_action) onActions[entry.recommendation_action] = entry.decision;
+  }
   const own = numeric(data.features, "story_points");
   const penalties = prediction.confidence_breakdown?.penalties ?? [];
   const reduced = (prediction.degraded_feature_groups ?? []).length;
@@ -259,6 +285,11 @@ export function PredictionDetailBody({
             </Label>
             <RiskGauge probability={prediction.spillover_probability} level={prediction.sprint_risk_level} />
             <RiskBadge level={prediction.sprint_risk_level} />
+            {prediction.risk_calibration === "team" && prediction.model_spillover_probability != null ? (
+              <p className="max-w-60 text-xs text-muted-foreground">
+                Adjusted for this team from its outcomes; the models alone said {percent(prediction.model_spillover_probability)}.
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col items-center gap-3 p-6 text-center">
             <Label icon={ShieldCheckIcon} className="self-start">
@@ -319,7 +350,12 @@ export function PredictionDetailBody({
             <CardDescription>Changes to the story or the sprint that the models expect to lower the risk, most effective first.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <RecommendationList recommendations={prediction.recommendations} from={prediction.spillover_probability} empty={noActionsText(prediction)} />
+            <RecommendationList
+              recommendations={prediction.recommendations}
+              from={prediction.spillover_probability}
+              empty={noActionsText(prediction)}
+              review={recorded ? { projectId: data.project_id, predictionId: data.prediction_id, decisions: onActions } : undefined}
+            />
             <AllDone prediction={prediction} />
           </CardContent>
         </Card>
@@ -371,14 +407,12 @@ export function PredictionDetailBody({
           </CardHeader>
           <CardContent>
             {data.feedback.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nobody has reviewed this estimate yet.</p>
+              <p className="text-sm text-muted-foreground">Nobody has reviewed this prediction yet.</p>
             ) : (
               <Timeline
                 entries={[...data.feedback].reverse().map((entry) => ({
                   id: entry.id,
-                  title: `${DECISION_LABELS[entry.decision]}${
-                    entry.decision === "adjust" && entry.adjusted_story_points != null ? ` to ${points(entry.adjusted_story_points)} points` : ""
-                  }`,
+                  title: decisionTitle(entry),
                   detail: entry.reason ? `“${entry.reason}”` : null,
                   at: entry.created_at,
                 }))}

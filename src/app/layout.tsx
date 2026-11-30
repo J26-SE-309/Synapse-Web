@@ -3,8 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
+import { AuthGate } from "@/shared/auth/AuthGate";
 import { cn } from "@/shared/lib/utils";
 import { PROJECT_COOKIE } from "@/shared/projects/cookie";
+import { ProjectProvider } from "@/shared/projects/ProjectProvider";
 import { Providers } from "@/shared/providers";
 import { AppShell } from "@/shared/shell/AppShell";
 import { THEME_SCRIPT } from "@/shared/theme/script";
@@ -28,7 +30,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   // The sidebar's open state and the chosen project come back from cookies, so the first render already
-  // matches them (every page is rendered per request; login will require that anyway, NFR5).
+  // matches them (every page is rendered per request). Nothing shows before signing in (AuthGate, NFR5).
   const cookieStore = await cookies();
   const sidebarOpen = cookieStore.get("sidebar_state")?.value !== "false";
   const projectId = cookieStore.get(PROJECT_COOKIE)?.value || null;
@@ -40,8 +42,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-svh bg-background font-sans text-foreground antialiased">
-        <Providers initialProjectId={projectId}>
-          <AppShell sidebarOpen={sidebarOpen}>{children}</AppShell>
+        <Providers>
+          <AuthGate>
+            {/* Inside the gate: the project list is only asked for once someone is signed in. */}
+            <ProjectProvider initialProjectId={projectId}>
+              <AppShell sidebarOpen={sidebarOpen}>{children}</AppShell>
+            </ProjectProvider>
+          </AuthGate>
         </Providers>
       </body>
     </html>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
 
+import { UserMenu } from "@/shared/auth/UserMenu";
 import { breadcrumbs } from "@/shared/navigation";
 import { ProjectSwitcher } from "@/shared/projects/ProjectSwitcher";
 import { ThemeToggle } from "@/shared/theme/ThemeToggle";
@@ -60,6 +61,7 @@ export function TopBar() {
 
       <ProjectSwitcher className="w-40 sm:w-56" />
       <ThemeToggle />
+      <UserMenu />
     </header>
   );
 }

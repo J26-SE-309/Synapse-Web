@@ -126,6 +126,10 @@ export interface Prediction {
   degraded_feature_groups?: string[];
   feature_sources?: Record<string, string>;
   explanation_method?: string;
+  /** Whose calibration the risk has: the models' own, or the team's, learned from its outcomes. */
+  risk_calibration?: "models" | "team";
+  /** With the team's calibration: what the models said before it. */
+  model_spillover_probability?: number | null;
 }
 
 export interface EstimateResponse {
@@ -162,6 +166,45 @@ export interface SprintRiskResponse extends EstimateResponse {
 
 export interface CompareResponse {
   results: { configuration_id: string; predictions: Prediction[] }[];
+}
+
+// ------------------------------------------------------------------------------------------- what-if planning
+
+/** One change to try on the sprint: take a story out, split it into parts, or add one. */
+export type PlanChange =
+  | { kind: "remove"; story_id: string }
+  | { kind: "split"; story_id: string; parts?: number }
+  | { kind: "add"; story: StoryInput };
+
+export interface WhatIfRequest extends Omit<EstimateRequest, "focus_story_ids"> {
+  changes: PlanChange[];
+}
+
+/** A story in a what-if plan; a split story's parts are "<id>/1", "<id>/2", ... */
+export interface PlannedStory {
+  story_id: string;
+  change: "kept" | "split" | "added";
+  split_from?: string | null;
+  predicted_story_points: number;
+  prediction_interval: { lower: number; upper: number };
+  effort_category: EffortCategory;
+  spillover_probability: number;
+  sprint_risk_level: RiskLevel;
+}
+
+export interface PlanSide {
+  stories: PlannedStory[];
+  sprint: SprintRisk;
+}
+
+/** The sprint as planned (before) and with the changes (after), by the same configuration; not recorded. */
+export interface WhatIfResponse {
+  configuration_id: string;
+  selection_mode: SelectionMode;
+  selection_reason: string;
+  before: PlanSide;
+  after: PlanSide;
+  removed: string[];
 }
 
 // ------------------------------------------------------------------------------------------- models and pins
@@ -322,9 +365,83 @@ export interface ProjectSummary {
   by_risk_level: Record<string, number>;
   by_configuration: Record<string, number>;
   pinned: number;
+  /** Decisions on the estimates, the latest per prediction. */
   feedback: Record<string, number>;
+  /** Decisions on the suggested actions, the latest per prediction and action. */
+  recommendation_feedback?: Partial<Record<"accept" | "reject", number>>;
   outcomes: number;
   completed_share?: number | null;
   mean_spillover_probability?: number | null;
   effort_mae?: number | null;
+}
+
+// ------------------------------------------------------------------------------------------- learning from outcomes
+
+export interface ReliabilityBin {
+  low: number;
+  high: number;
+  count: number;
+  /** Mean probability in the bin. */
+  predicted: number;
+  /** Share of those stories the platform saw at risk. */
+  observed: number;
+}
+
+/**
+ * How the risk probabilities fit the team's recorded outcomes (spilled over, re-estimated or reopened), and whether
+ * the team's own calibration is in use (contracts/effort-estimation/calibration-report.schema.json).
+ */
+export interface CalibrationReport {
+  project_id: string;
+  status: "learning" | "active" | "not helping";
+  outcomes: number;
+  min_outcomes: number;
+  observed_rate?: number | null;
+  mean_model_probability?: number | null;
+  /** The newest outcomes, with the models' probabilities and with the calibration fitted on the older ones. */
+  check?: { outcomes: number; brier_models: number; brier_team: number; ece_models: number; ece_team: number } | null;
+  newest?: { models: ReliabilityBin[]; team: ReliabilityBin[] } | null;
+  calibration?: { slope: number; intercept: number; outcomes: number } | null;
+  reliability: ReliabilityBin[];
+  curve: { model: number; team: number }[];
+  effort: { outcomes: number; mae?: number | null; interval_coverage?: number | null };
+}
+
+// ------------------------------------------------------------------------------------------- measuring the actions
+
+export interface ActionResults {
+  /** Stories whose outcome is known. */
+  stories: number;
+  risk_before?: number | null;
+  /** What the models expected once the accepted action was done (the most effective accepted one per story). */
+  expected_after?: number | null;
+  /** Share that spilled over, were re-estimated or reopened. */
+  at_risk?: number | null;
+}
+
+export interface ActionTypeResults {
+  action: RecommendationAction;
+  suggested: number;
+  accepted: number;
+  rejected: number;
+  risk_before?: number | null;
+  expected_after?: number | null;
+  accepted_outcomes: number;
+  accepted_at_risk?: number | null;
+  other_outcomes: number;
+  other_at_risk?: number | null;
+}
+
+/** What product owners accepted, and how those stories turned out (contracts/effort-estimation/recommendation-results). */
+export interface RecommendationResults {
+  project_id: string;
+  stories: number;
+  suggested: number;
+  accepted: number;
+  rejected: number;
+  not_reviewed: number;
+  acceptance_rate?: number | null;
+  accepted_results: ActionResults;
+  other_results: ActionResults;
+  actions: ActionTypeResults[];
 }

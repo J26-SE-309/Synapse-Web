@@ -3,8 +3,17 @@ import { ArrowRightIcon, CircleCheckIcon, CircleDashedIcon, SparklesIcon, Triang
 import { cn } from "@/shared/lib/utils";
 
 import { ACTION_LABELS, FEATURE_GROUP_LABELS, FEATURE_SOURCE_LABELS, label, percent } from "../_lib/format";
-import type { Prediction, Recommendation, RiskEffect } from "../_lib/types";
+import type { Decision, Prediction, Recommendation, RecommendationAction, RiskEffect } from "../_lib/types";
+import { RecommendationReview } from "./FeedbackControls";
 import { ReasonList, RiskBadge } from "./indicators";
+
+/** A recorded prediction whose actions the product owner can accept or reject (FR19). */
+export interface ActionReview {
+  projectId: string;
+  predictionId: string;
+  /** The latest decision on each action so far. */
+  decisions?: Partial<Record<RecommendationAction, Decision>>;
+}
 
 /** "Once done: 66% → 48%, Medium risk" (or that the models expect little change). */
 function Effect({ effect, from }: { effect: RiskEffect; from: number }) {
@@ -26,11 +35,14 @@ export function RecommendationList({
   recommendations,
   empty,
   from,
+  review,
 }: {
   recommendations: Recommendation[];
   empty?: string;
   /** The story's spillover probability now, to show what each action is expected to change. */
   from?: number;
+  /** Offer accept and reject for each action (only for a prediction in the log). */
+  review?: ActionReview;
 }) {
   if (recommendations.length === 0) {
     return <p className="rounded-xl border border-dashed px-4 py-5 text-sm text-muted-foreground">{empty ?? "No changes suggested."}</p>;
@@ -54,6 +66,16 @@ export function RecommendationList({
                 <span className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">Because of: {recommendation.triggered_by}</span>
                 {recommendation.expected_effect && from !== undefined ? <Effect effect={recommendation.expected_effect} from={from} /> : null}
               </div>
+              {review ? (
+                <div className="pt-1.5">
+                  <RecommendationReview
+                    projectId={review.projectId}
+                    predictionId={review.predictionId}
+                    action={recommendation.action}
+                    initial={review.decisions?.[recommendation.action] ?? null}
+                  />
+                </div>
+              ) : null}
             </div>
           </li>
         ))}
@@ -112,9 +134,13 @@ export function FeatureGroupList({ prediction }: { prediction: Prediction }) {
   );
 }
 
-/** Why the models said what they said, what to do about it, and what they had to go on. */
-export function PredictionDetails({ prediction }: { prediction: Prediction }) {
+/**
+ * Why the models said what they said, what to do about it, and what they had to go on. With a projectId, a
+ * recorded prediction's actions can be accepted or rejected.
+ */
+export function PredictionDetails({ prediction, projectId }: { prediction: Prediction; projectId?: string }) {
   const reduced = (prediction.degraded_feature_groups ?? []).length;
+  const review = projectId && prediction.prediction_id ? { projectId, predictionId: prediction.prediction_id } : undefined;
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -127,7 +153,12 @@ export function PredictionDetails({ prediction }: { prediction: Prediction }) {
         </section>
         <section className="space-y-3">
           <h3 className="text-sm font-semibold">Suggested actions</h3>
-          <RecommendationList recommendations={prediction.recommendations} from={prediction.spillover_probability} empty={noActionsText(prediction)} />
+          <RecommendationList
+            recommendations={prediction.recommendations}
+            from={prediction.spillover_probability}
+            empty={noActionsText(prediction)}
+            review={review}
+          />
           <AllDone prediction={prediction} />
         </section>
       </div>
