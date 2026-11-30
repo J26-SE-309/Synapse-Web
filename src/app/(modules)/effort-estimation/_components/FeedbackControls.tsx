@@ -15,8 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Textarea } from "@/shared/ui/textarea";
 
 import { useFeedback } from "../_lib/api";
-import { DECISION_LABELS, points } from "../_lib/format";
-import type { Decision } from "../_lib/types";
+import { ACTION_LABELS, DECISION_LABELS, label, points } from "../_lib/format";
+import type { Decision, RecommendationAction } from "../_lib/types";
 
 export const MAX_REASON = 500;
 
@@ -36,13 +36,16 @@ type FeedbackValues = z.infer<ReturnType<typeof feedbackSchema>>;
 
 function DecisionForm({
   decision,
-  predicted,
+  subject = "estimate",
+  predicted = 0,
   onSubmit,
   onCancel,
   idPrefix,
 }: {
   decision: "adjust" | "reject";
-  predicted: number;
+  /** What is decided on: the estimate, or one suggested action (which can only be rejected here). */
+  subject?: "estimate" | "action";
+  predicted?: number;
   onSubmit: (values: FeedbackValues) => Promise<void>;
   onCancel: () => void;
   idPrefix: string;
@@ -91,7 +94,7 @@ function DecisionForm({
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={isSubmitting}>
-          {decision === "adjust" ? "Save estimate" : "Reject estimate"}
+          {decision === "adjust" ? "Save estimate" : subject === "action" ? "Reject action" : "Reject estimate"}
         </Button>
       </div>
     </form>
@@ -185,6 +188,90 @@ export function FeedbackControls({
           </PopoverContent>
         </Popover>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Accept or reject one of a prediction's suggested actions (FR19). The latest decision counts; with the sprint's
+ * outcome it shows later whether the accepted actions helped.
+ */
+export function RecommendationReview({
+  projectId,
+  predictionId,
+  action,
+  initial,
+}: {
+  projectId: string;
+  predictionId: string;
+  action: RecommendationAction;
+  initial?: Decision | null;
+}) {
+  const feedback = useFeedback(projectId);
+  const [decided, setDecided] = useState<Decision | null>(initial ?? null);
+  const [rejecting, setRejecting] = useState(false);
+  const name = label(ACTION_LABELS, action);
+
+  async function record(decision: "accept" | "reject", values?: FeedbackValues) {
+    try {
+      const result = await feedback.mutateAsync({
+        prediction_id: predictionId,
+        decision,
+        target: "recommendation",
+        recommendation_action: action,
+        reason: values?.reason || null,
+      });
+      if (!result.recorded) {
+        toast.warning("The decision was not stored", { description: "The service's database is unavailable. Try again shortly." });
+        return;
+      }
+      setDecided(decision);
+      setRejecting(false);
+      toast.success(`${DECISION_LABELS[decision]}: ${name}`);
+    } catch (error) {
+      toast.error("The decision was not stored", { description: describeError(error) });
+    }
+  }
+
+  if (decided) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="inline-flex items-center gap-1 font-medium">
+          {decided === "reject" ? (
+            <XIcon aria-hidden className="size-4 text-muted-foreground" />
+          ) : (
+            <CheckIcon aria-hidden className="size-4 text-success" />
+          )}
+          {DECISION_LABELS[decided]}
+        </span>
+        <Button variant="link" size="xs" className="h-auto px-0" onClick={() => setDecided(null)}>
+          Change<span className="sr-only"> the decision on {name}</span>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div role="group" aria-label={`Your decision on: ${name}`} className="flex flex-wrap gap-1.5">
+      <Button size="xs" variant="outline" disabled={feedback.isPending} onClick={() => record("accept")}>
+        <CheckIcon aria-hidden /> Accept
+      </Button>
+      <Popover open={rejecting} onOpenChange={setRejecting}>
+        <PopoverTrigger asChild>
+          <Button size="xs" variant="outline" disabled={feedback.isPending}>
+            <XIcon aria-hidden /> Reject
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72">
+          <DecisionForm
+            decision="reject"
+            subject="action"
+            idPrefix={`feedback-${predictionId}-${action}`}
+            onSubmit={(values) => record("reject", values)}
+            onCancel={() => setRejecting(false)}
+          />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

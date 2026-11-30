@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "PlanSide": {
+      "properties": {
+        "stories": {
+          "items": {
+            "$ref": "#/$defs/PlannedStory"
+          },
+          "title": "Stories",
+          "type": "array"
+        },
+        "sprint": {
+          "$ref": "#/$defs/SprintRisk"
+        }
+      },
+      "required": [
+        "stories",
+        "sprint"
+      ],
+      "title": "PlanSide",
+      "type": "object"
+    },
+    "PlannedStory": {
+      "description": "A story in a what-if plan: its predictions, and what the changes did to it.",
+      "properties": {
+        "story_id": {
+          "title": "Story Id",
+          "type": "string"
+        },
+        "change": {
+          "default": "kept",
+          "enum": [
+            "kept",
+            "split",
+            "added"
+          ],
+          "title": "Change",
+          "type": "string"
+        },
+        "split_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "split: the story it is a part of",
+          "title": "Split From"
+        },
+        "predicted_story_points": {
+          "minimum": 0,
+          "title": "Predicted Story Points",
+          "type": "number"
+        },
+        "prediction_interval": {
+          "$ref": "#/$defs/PredictionInterval"
+        },
+        "effort_category": {
+          "title": "Effort Category",
+          "type": "string"
+        },
+        "spillover_probability": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Spillover Probability",
+          "type": "number"
+        },
+        "sprint_risk_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Sprint Risk Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "story_id",
+        "predicted_story_points",
+        "prediction_interval",
+        "effort_category",
+        "spillover_probability",
+        "sprint_risk_level"
+      ],
+      "title": "PlannedStory",
+      "type": "object"
+    },
+    "PredictionInterval": {
+      "properties": {
+        "lower": {
+          "minimum": 0,
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "minimum": 0,
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "PredictionInterval",
+      "type": "object"
+    },
+    "Quantiles": {
+      "properties": {
+        "p10": {
+          "title": "P10",
+          "type": "number"
+        },
+        "p50": {
+          "title": "P50",
+          "type": "number"
+        },
+        "p90": {
+          "title": "P90",
+          "type": "number"
+        }
+      },
+      "required": [
+        "p10",
+        "p50",
+        "p90"
+      ],
+      "title": "Quantiles",
+      "type": "object"
+    },
+    "Recommendation": {
+      "properties": {
+        "action": {
+          "enum": [
+            "split_story",
+            "refine_requirement",
+            "add_acceptance_criteria",
+            "create_tests",
+            "resolve_dependency",
+            "reduce_sprint_scope",
+            "plan_buffer"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "triggered_by": {
+          "title": "Triggered By",
+          "type": "string"
+        },
+        "expected_effect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskEffect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The risk once this action is done"
+        }
+      },
+      "required": [
+        "action",
+        "message",
+        "triggered_by"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "RiskEffect": {
+      "description": "The risk the models expect once an action is done: the story's features changed as the action would, and\npredicted again by the same configuration (ml-engine erp/serving/whatif.py).",
+      "properties": {
+        "spillover_probability": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Spillover Probability",
+          "type": "number"
+        },
+        "sprint_risk_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Sprint Risk Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "spillover_probability",
+        "sprint_risk_level"
+      ],
+      "title": "RiskEffect",
+      "type": "object"
+    },
+    "SprintRisk": {
+      "description": "A1: does the whole commitment fit the team's capacity (FR16)? Monte Carlo over the stories' intervals.",
+      "properties": {
+        "stories": {
+          "title": "Stories",
+          "type": "integer"
+        },
+        "runs": {
+          "title": "Runs",
+          "type": "integer"
+        },
+        "committed_points": {
+          "$ref": "#/$defs/Quantiles"
+        },
+        "capacity_points": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantiles"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None without the team's velocity or a planned capacity"
+        },
+        "overcommit_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overcommit Probability"
+        },
+        "sprint_risk_level": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sprint Risk Level"
+        },
+        "expected_overflow_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Overflow Points"
+        },
+        "overflow_if_over_p50": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overflow If Over P50"
+        },
+        "expected_stories_at_risk": {
+          "title": "Expected Stories At Risk",
+          "type": "number"
+        },
+        "stories_at_risk_p90": {
+          "title": "Stories At Risk P90",
+          "type": "integer"
+        },
+        "recommendations": {
+          "items": {
+            "$ref": "#/$defs/Recommendation"
+          },
+          "title": "Recommendations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stories",
+        "runs",
+        "committed_points",
+        "capacity_points",
+        "overcommit_probability",
+        "sprint_risk_level",
+        "expected_overflow_points",
+        "overflow_if_over_p50",
+        "expected_stories_at_risk",
+        "stories_at_risk_p90",
+        "recommendations"
+      ],
+      "title": "SprintRisk",
+      "type": "object"
+    }
+  },
+  "description": "The sprint as planned (before) and with the changes (after), by the same configuration.",
+  "properties": {
+    "configuration_id": {
+      "title": "Configuration Id",
+      "type": "string"
+    },
+    "selection_mode": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "pinned"
+      ],
+      "title": "Selection Mode",
+      "type": "string"
+    },
+    "selection_reason": {
+      "default": "",
+      "title": "Selection Reason",
+      "type": "string"
+    },
+    "before": {
+      "$ref": "#/$defs/PlanSide"
+    },
+    "after": {
+      "$ref": "#/$defs/PlanSide"
+    },
+    "removed": {
+      "description": "The stories the changes took out of the sprint",
+      "items": {
+        "type": "string"
+      },
+      "title": "Removed",
+      "type": "array"
+    }
+  },
+  "required": [
+    "configuration_id",
+    "before",
+    "after",
+    "removed"
+  ],
+  "title": "WhatIfResponse",
+  "type": "object"
+}

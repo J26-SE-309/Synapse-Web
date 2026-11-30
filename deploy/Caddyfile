@@ -1,0 +1,39 @@
+# HTTPS in front of the Synapse platform (NFR5), started by the "https" profile of docker-compose.yml.
+#
+# The web app and the gateway share one HTTPS address behind it, so the session cookie is Secure (the gateway reads
+# X-Forwarded-Proto) and no call from the browser crosses origins. Plain HTTP is redirected to HTTPS where port 80
+# is published (docker-compose.yml publishes only 443).
+#
+# localhost gets a certificate from Caddy's own certificate authority (trust its root once, see README.md "HTTPS");
+# a public host name in SYNAPSE_HOST gets one from Let's Encrypt.
+
+{$SYNAPSE_HOST:localhost} {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	# The gateway: its API, the health check the web app polls, and its API docs.
+	@gateway path /api/* /health /docs /docs/* /redoc /openapi.json
+	handle @gateway {
+		reverse_proxy gateway:8000
+	}
+
+	# Everything else is the web app.
+	handle {
+		reverse_proxy web:3000
+	}
+
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Browsers keep HSTS for a whole host, every port included, so localhost (where the development servers run on
+	# plain HTTP) never gets it.
+	@public not host localhost
+	header @public Strict-Transport-Security "max-age=31536000"
+}

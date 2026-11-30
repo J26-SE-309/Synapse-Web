@@ -1,0 +1,52 @@
+name: Dependency audit
+
+# Known vulnerabilities in what the platform ships (NFR5): the web app's npm packages and the gateway's Python
+# packages. Runs on every change and every Monday, since advisories appear without the code changing. It is not a
+# required check: when it fails, update the package it names (npm audit fix, or a newer minimum in pyproject.toml).
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      # The packages the web app runs with; the build and test tools (devDependencies) never reach a browser.
+      - name: Web app (npm audit)
+        run: npm audit --omit=dev
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: gateway/pyproject.toml
+
+      # The gateway as its image installs it, in an environment of its own, so only its packages are checked.
+      - name: Gateway (pip-audit)
+        run: |
+          python -m venv "$RUNNER_TEMP/gateway"
+          "$RUNNER_TEMP/gateway/bin/pip" install -e ./gateway
+          "$RUNNER_TEMP/gateway/bin/pip" freeze --exclude-editable > "$RUNNER_TEMP/gateway.txt"
+          pipx run pip-audit --requirement "$RUNNER_TEMP/gateway.txt" --no-deps --disable-pip --desc on

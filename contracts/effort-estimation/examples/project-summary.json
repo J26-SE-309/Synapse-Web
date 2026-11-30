@@ -15,6 +15,10 @@
   "feedback": {
     "adjust": 1
   },
+  "recommendation_feedback": {
+    "accept": 2,
+    "reject": 1
+  },
   "outcomes": 2,
   "completed_share": 0.5,
   "mean_spillover_probability": 0.8049,

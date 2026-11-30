@@ -117,7 +117,7 @@ export function StoryResults({
                   <TableRow id={detailsId} className="bg-muted/25 hover:bg-muted/25">
                     <TableCell />
                     <TableCell colSpan={6} className="py-6 whitespace-normal">
-                      <PredictionDetails prediction={prediction} />
+                      <PredictionDetails prediction={prediction} projectId={projectId} />
                     </TableCell>
                   </TableRow>
                 ) : null}
