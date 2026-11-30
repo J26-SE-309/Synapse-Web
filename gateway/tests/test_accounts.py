@@ -51,8 +51,15 @@ def test_a_forged_or_expired_session_is_refused(app):
     person = signed_in(app, "sathmi@example.org")
     token = person.cookies.get(auth.COOKIE)
     user_id, expires, signature = token.split(".")
-    person.cookies.set(auth.COOKIE, f"{int(user_id) + 1}.{expires}.{signature}")  # someone else's account
-    assert person.get("/api/v1/auth/me").status_code == 401
+    # a fresh client carrying only the forged cookie (setting it again on the same client adds a second cookie
+    # beside the genuine one in newer httpx2, and the genuine one would be read)
+    forger = TestClient(app)
+    forger.cookies.set(auth.COOKIE, f"{int(user_id) + 1}.{expires}.{signature}")  # someone else's account
+    assert forger.get("/api/v1/auth/me").status_code == 401
+    forger.cookies.clear()
+    forger.cookies.set(auth.COOKIE, f"{user_id}.{int(expires) + 3600}.{signature}")  # a longer session
+    assert forger.get("/api/v1/auth/me").status_code == 401
+    assert person.get("/api/v1/auth/me").status_code == 200  # the genuine session still works
     assert auth.read_token(auth.make_token(7, now=0), now=10 * 24 * 3600) is None  # expired
     assert auth.read_token(auth.make_token(7)) == 7
     assert auth.check_password("correct horse", auth.hash_password("correct horse"))
