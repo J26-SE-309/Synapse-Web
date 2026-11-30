@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { GatewayError, gatewayFetch } from "@/shared/api/gateway";
 
 import type {
+  CalibrationReport,
   CompareRequest,
   CompareResponse,
   ConfidenceLevel,
@@ -20,8 +21,11 @@ import type {
   PredictionDetail,
   PredictionPage,
   ProjectSummary,
+  RecommendationResults,
   Recorded,
   SprintRiskResponse,
+  WhatIfRequest,
+  WhatIfResponse,
 } from "./types";
 
 /** This component's endpoints, through the gateway (contracts/effort-estimation). */
@@ -35,6 +39,8 @@ export const effortKeys = {
   pin: (projectId: string) => [...effortKeys.all, projectId, "pin"] as const,
   history: (projectId: string) => [...effortKeys.all, projectId, "history"] as const,
   summary: (projectId: string) => [...effortKeys.all, projectId, "summary"] as const,
+  calibration: (projectId: string) => [...effortKeys.all, projectId, "calibration"] as const,
+  actionResults: (projectId: string) => [...effortKeys.all, projectId, "action-results"] as const,
   predictions: (projectId: string, filters: PredictionFilters) =>
     [...effortKeys.all, projectId, "predictions", filters] as const,
   prediction: (predictionId: string) => [...effortKeys.all, "prediction", predictionId] as const,
@@ -89,6 +95,22 @@ export function useSummary(projectId: string) {
   return useQuery({
     queryKey: effortKeys.summary(projectId),
     queryFn: () => gatewayFetch<ProjectSummary>(`${project(projectId)}/summary`),
+  });
+}
+
+/** Measuring the recommendations: what was accepted, and how those stories turned out. */
+export function useActionResults(projectId: string) {
+  return useQuery({
+    queryKey: effortKeys.actionResults(projectId),
+    queryFn: () => gatewayFetch<RecommendationResults>(`${project(projectId)}/recommendations`),
+  });
+}
+
+/** Learning from outcomes: how the risk fits the team's outcomes, and whether its own calibration is in use. */
+export function useCalibration(projectId: string) {
+  return useQuery({
+    queryKey: effortKeys.calibration(projectId),
+    queryFn: () => gatewayFetch<CalibrationReport>(`${project(projectId)}/calibration`),
   });
 }
 
@@ -189,6 +211,14 @@ export function useSprintRisk(projectId: string) {
         void queryClient.invalidateQueries({ queryKey: [...effortKeys.all, projectId] });
       }, 1500);
     },
+  });
+}
+
+/** What-if sprint planning (FR16): the sprint as planned and with the changes tried on it; not recorded. */
+export function useWhatIf() {
+  return useMutation({
+    mutationFn: (request: WhatIfRequest) =>
+      gatewayFetch<WhatIfResponse>(`${BASE}/whatif`, { method: "POST", ...json(request) }),
   });
 }
 

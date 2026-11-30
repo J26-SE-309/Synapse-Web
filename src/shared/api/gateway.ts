@@ -49,12 +49,18 @@ async function readDetail(response: Response): Promise<unknown> {
   return undefined;
 }
 
+/** Sent on window when the gateway answers 401: the session has ended, so the app asks to sign in again. */
+export const SIGNED_OUT_EVENT = "synapse:signed-out";
+
 export async function gatewayFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(gatewayUrl(path), { ...init, headers });
+  // The session cookie goes along (NFR5): in development the gateway is another origin (another port); behind the
+  // HTTPS proxy (deploy/Caddyfile) it shares the web app's.
+  const response = await fetch(gatewayUrl(path), { credentials: "include", ...init, headers });
+  if (response.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (!response.ok) {
     const detail = await readDetail(response);
     const message =

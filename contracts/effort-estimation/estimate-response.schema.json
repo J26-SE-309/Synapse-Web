@@ -283,6 +283,31 @@
           "default": "",
           "title": "Explanation Method",
           "type": "string"
+        },
+        "risk_calibration": {
+          "default": "models",
+          "description": "Whose calibration the risk probability has: the models' own (C1), or the team's, learned from its recorded outcomes (GET /projects/{id}/calibration)",
+          "enum": [
+            "models",
+            "team"
+          ],
+          "title": "Risk Calibration",
+          "type": "string"
+        },
+        "model_spillover_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With the team's calibration: the models' own probability before it",
+          "title": "Model Spillover Probability"
         }
       },
       "required": [

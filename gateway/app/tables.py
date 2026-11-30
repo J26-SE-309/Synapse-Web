@@ -108,3 +108,27 @@ class SprintItem(Base):
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     points_at_close: Mapped[float | None] = mapped_column(Float, nullable=True)
     done_in_sprint: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # known at the close
+
+
+class User(Base):
+    """Someone who signs in (NFR5). The first account is the administrator, who sees every project."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    name: Mapped[str] = mapped_column(String(80))
+    password_hash: Mapped[str] = mapped_column(String(200))  # scrypt (app/auth.py), never the password
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ProjectMember(Base):
+    """Who may see a project: its owners (who add and remove members) and members."""
+
+    __tablename__ = "project_members"
+
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(10), default="member")  # owner or member
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

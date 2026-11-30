@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CalibrationCheck": {
+      "description": "The newest outcomes, predicted with the models' probabilities and with the team's calibration fitted on the\nolder ones.",
+      "properties": {
+        "outcomes": {
+          "title": "Outcomes",
+          "type": "integer"
+        },
+        "brier_models": {
+          "title": "Brier Models",
+          "type": "number"
+        },
+        "brier_team": {
+          "title": "Brier Team",
+          "type": "number"
+        },
+        "ece_models": {
+          "title": "Ece Models",
+          "type": "number"
+        },
+        "ece_team": {
+          "title": "Ece Team",
+          "type": "number"
+        }
+      },
+      "required": [
+        "outcomes",
+        "brier_models",
+        "brier_team",
+        "ece_models",
+        "ece_team"
+      ],
+      "title": "CalibrationCheck",
+      "type": "object"
+    },
+    "CurvePoint": {
+      "properties": {
+        "model": {
+          "description": "The models' probability",
+          "title": "Model",
+          "type": "number"
+        },
+        "team": {
+          "description": "It with the team's calibration",
+          "title": "Team",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "team"
+      ],
+      "title": "CurvePoint",
+      "type": "object"
+    },
+    "EffortFared": {
+      "properties": {
+        "outcomes": {
+          "description": "Outcomes with the real points",
+          "title": "Outcomes",
+          "type": "integer"
+        },
+        "mae": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mae"
+        },
+        "interval_coverage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share whose real points fell in the 80% range",
+          "title": "Interval Coverage"
+        }
+      },
+      "required": [
+        "outcomes"
+      ],
+      "title": "EffortFared",
+      "type": "object"
+    },
+    "NewestReliability": {
+      "description": "The newest outcomes per bin: with the models' probabilities, and with the calibration fitted on the older.",
+      "properties": {
+        "models": {
+          "items": {
+            "$ref": "#/$defs/ReliabilityBin"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "team": {
+          "items": {
+            "$ref": "#/$defs/ReliabilityBin"
+          },
+          "title": "Team",
+          "type": "array"
+        }
+      },
+      "required": [
+        "models",
+        "team"
+      ],
+      "title": "NewestReliability",
+      "type": "object"
+    },
+    "ReliabilityBin": {
+      "properties": {
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "predicted": {
+          "description": "Mean probability in the bin",
+          "title": "Predicted",
+          "type": "number"
+        },
+        "observed": {
+          "description": "Share of those stories the platform saw at risk",
+          "title": "Observed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "low",
+        "high",
+        "count",
+        "predicted",
+        "observed"
+      ],
+      "title": "ReliabilityBin",
+      "type": "object"
+    },
+    "TeamCalibration": {
+      "properties": {
+        "slope": {
+          "title": "Slope",
+          "type": "number"
+        },
+        "intercept": {
+          "title": "Intercept",
+          "type": "number"
+        },
+        "outcomes": {
+          "title": "Outcomes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slope",
+        "intercept",
+        "outcomes"
+      ],
+      "title": "TeamCalibration",
+      "type": "object"
+    }
+  },
+  "description": "Learning from outcomes: how the risk probabilities fit the team's recorded outcomes (spilled over,\nre-estimated or reopened), and whether the team's own calibration is in use.",
+  "properties": {
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "status": {
+      "description": "learning: fewer outcomes than min_outcomes; active: in use; not helping: it did not predict the newest outcomes better",
+      "enum": [
+        "learning",
+        "active",
+        "not helping"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "outcomes": {
+      "title": "Outcomes",
+      "type": "integer"
+    },
+    "min_outcomes": {
+      "title": "Min Outcomes",
+      "type": "integer"
+    },
+    "observed_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observed Rate"
+    },
+    "mean_model_probability": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mean Model Probability"
+    },
+    "check": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CalibrationCheck"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "newest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NewestReliability"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "calibration": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TeamCalibration"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reliability": {
+      "description": "The models' probabilities against the outcomes",
+      "items": {
+        "$ref": "#/$defs/ReliabilityBin"
+      },
+      "title": "Reliability",
+      "type": "array"
+    },
+    "curve": {
+      "description": "The team's calibration as a map, while it is in use",
+      "items": {
+        "$ref": "#/$defs/CurvePoint"
+      },
+      "title": "Curve",
+      "type": "array"
+    },
+    "effort": {
+      "$ref": "#/$defs/EffortFared"
+    }
+  },
+  "required": [
+    "project_id",
+    "status",
+    "outcomes",
+    "min_outcomes",
+    "reliability",
+    "curve",
+    "effort"
+  ],
+  "title": "CalibrationReport",
+  "type": "object"
+}

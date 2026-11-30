@@ -75,8 +75,16 @@
       "additionalProperties": {
         "type": "integer"
       },
-      "description": "Decisions: accept, adjust, reject",
+      "description": "Decisions on the estimates, the latest per prediction: accept, adjust, reject",
       "title": "Feedback",
+      "type": "object"
+    },
+    "recommendation_feedback": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Decisions on the recommendations, the latest per prediction and action: accept, reject",
+      "title": "Recommendation Feedback",
       "type": "object"
     },
     "outcomes": {
