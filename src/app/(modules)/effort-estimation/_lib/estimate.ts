@@ -1,6 +1,6 @@
 import type { Sprint, Story } from "@/shared/backlog/types";
 
-import type { EstimateRequest, StoryInput } from "./types";
+import type { EstimateRequest, PlanChange, StoryInput, WhatIfRequest } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,6 +61,23 @@ export function toStoryInput(story: Story, { added = false, daysIn = 0 } = {}): 
   };
 }
 
+/** A story tried in a sprint it is not in: added after the start when the sprint is already running. */
+export function toAddedStory(story: Story, sprint: Sprint, now = Date.now()): StoryInput {
+  return sprint.status === "active" && sprint.started_at
+    ? toStoryInput(story, { added: true, daysIn: (now - Date.parse(sprint.started_at)) / DAY_MS })
+    : toStoryInput(story);
+}
+
+/** The sprint's stories as planned, with the changes to try on them (what-if planning, not recorded). */
+export function toWhatIfRequest(
+  sprint: Sprint,
+  stories: Story[],
+  pinnedConfiguration: string | null,
+  changes: PlanChange[],
+): WhatIfRequest {
+  return { ...toEstimateRequest(sprint, stories, pinnedConfiguration), changes };
+}
+
 /** The next sprint, as the team's latest sprint was: its length and capacity. */
 export function usualSprint(sprints: Sprint[]): { length_days: number; capacity_points: number | null } {
   const latest = [...sprints].sort((a, b) => (b.started_at ?? b.created_at).localeCompare(a.started_at ?? a.created_at))[0];
@@ -104,8 +121,6 @@ export function toStoryPrediction({
   const inSprint = sprint.items.some((item) => item.story_id === story.story_id && item.left_at === null);
   const others = storiesToEstimate(sprint, sprintStories).filter((entry) => entry.story_id !== story.story_id);
   const request = toEstimateRequest(sprint, [story, ...others], pinnedConfiguration);
-  if (!inSprint && sprint.status === "active" && sprint.started_at) {
-    request.stories[0] = toStoryInput(story, { added: true, daysIn: (now - Date.parse(sprint.started_at)) / DAY_MS });
-  }
+  if (!inSprint) request.stories[0] = toAddedStory(story, sprint, now);
   return { ...request, sprint_id: inSprint ? sprint.sprint_id : null, focus_story_ids: [story.story_id] };
 }

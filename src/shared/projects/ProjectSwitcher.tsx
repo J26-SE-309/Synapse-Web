@@ -1,9 +1,10 @@
 "use client";
 
-import { CheckIcon, ChevronsUpDownIcon, FolderKanbanIcon, PlusIcon, RotateCwIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, FolderKanbanIcon, PlusIcon, RotateCwIcon, UsersIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { describeError } from "@/shared/api/gateway";
+import { MembersDialog } from "@/shared/auth/MembersDialog";
 import { cn } from "@/shared/lib/utils";
 import { isDevelopmentData, SOURCE_LABELS, type Project } from "@/shared/projects/api";
 import { NewProjectDialog } from "@/shared/projects/NewProjectDialog";
@@ -34,6 +35,7 @@ export function ProjectSwitcher({ className }: { className?: string }) {
   const { projectId, project, projects, selectProject } = useProject();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [managing, setManaging] = useState(false);
   const list = useMemo(() => projects.data ?? [], [projects.data]);
   const ids = useMemo(() => list.map((entry) => entry.id), [list]);
   const keys = useMemo(() => list.map((entry) => entry.key), [list]);
@@ -110,6 +112,19 @@ export function ProjectSwitcher({ className }: { className?: string }) {
                   <PlusIcon aria-hidden />
                   New project…
                 </CommandItem>
+                {project ? (
+                  <CommandItem
+                    value="__members"
+                    keywords={["members", "people", "share"]}
+                    onSelect={() => {
+                      setOpen(false);
+                      setManaging(true);
+                    }}
+                  >
+                    <UsersIcon aria-hidden />
+                    Members of {project.name}…
+                  </CommandItem>
+                ) : null}
               </CommandGroup>
             </CommandList>
           </Command>
@@ -122,6 +137,7 @@ export function ProjectSwitcher({ className }: { className?: string }) {
         existingKeys={keys}
         onCreated={(created) => selectProject(created.id)}
       />
+      {project ? <MembersDialog project={project} open={managing} onOpenChange={setManaging} /> : null}
     </>
   );
 }

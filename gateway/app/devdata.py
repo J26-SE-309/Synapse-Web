@@ -23,6 +23,7 @@ from sqlalchemy import delete, select
 
 from app import db, demo, keys, signals, tables
 from app.config import get_settings
+from app.http import ServiceKeys
 from app.sprint_sync import push_sprint
 
 DEV_PROJECTS: tuple[tuple[str, str, str, str], ...] = (
@@ -75,7 +76,7 @@ def _effort_url(project_id: str, sprint_id: str | None = None) -> str:
 async def _sync(project_id: str, sprint_ids: list[str]) -> list[str]:
     """Send the project's sprints to the effort service and remove the ones it holds that are gone; problems."""
     problems = []
-    async with httpx2.AsyncClient(timeout=60) as client:
+    async with httpx2.AsyncClient(timeout=60, auth=ServiceKeys(get_settings().component_keys())) as client:
         try:
             known = [s["sprint_id"] for s in (await client.get(_effort_url(project_id))).json().get("sprints", [])]
         except (httpx2.HTTPError, ValueError):
