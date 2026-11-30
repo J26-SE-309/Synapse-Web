@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ActionResults": {
+      "properties": {
+        "stories": {
+          "description": "Stories whose outcome is known",
+          "title": "Stories",
+          "type": "integer"
+        },
+        "risk_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Their mean spillover probability when predicted",
+          "title": "Risk Before"
+        },
+        "expected_after": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the models expected once the accepted action was done (the most effective accepted one per story)",
+          "title": "Expected After"
+        },
+        "at_risk": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share that spilled over, were re-estimated or reopened",
+          "title": "At Risk"
+        }
+      },
+      "required": [
+        "stories"
+      ],
+      "title": "ActionResults",
+      "type": "object"
+    },
+    "ActionTypeResults": {
+      "properties": {
+        "action": {
+          "enum": [
+            "split_story",
+            "refine_requirement",
+            "add_acceptance_criteria",
+            "create_tests",
+            "resolve_dependency",
+            "reduce_sprint_scope",
+            "plan_buffer"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "suggested": {
+          "title": "Suggested",
+          "type": "integer"
+        },
+        "accepted": {
+          "title": "Accepted",
+          "type": "integer"
+        },
+        "rejected": {
+          "title": "Rejected",
+          "type": "integer"
+        },
+        "risk_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risk Before"
+        },
+        "expected_after": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The models' expected risk once done, on average (no change where they could not express the action)",
+          "title": "Expected After"
+        },
+        "accepted_outcomes": {
+          "title": "Accepted Outcomes",
+          "type": "integer"
+        },
+        "accepted_at_risk": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accepted At Risk"
+        },
+        "other_outcomes": {
+          "description": "Outcomes known where it was rejected or not reviewed",
+          "title": "Other Outcomes",
+          "type": "integer"
+        },
+        "other_at_risk": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Other At Risk"
+        }
+      },
+      "required": [
+        "action",
+        "suggested",
+        "accepted",
+        "rejected",
+        "accepted_outcomes",
+        "other_outcomes"
+      ],
+      "title": "ActionTypeResults",
+      "type": "object"
+    }
+  },
+  "description": "Measuring the recommendations: what product owners accepted, and how those stories turned out against the\nrisk the models expected once the action was done. Observations, not an experiment: accepted means the team\nmeant to act, and the stories accepted for differ from the others.",
+  "properties": {
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "stories": {
+      "description": "Predictions with at least one suggested action",
+      "title": "Stories",
+      "type": "integer"
+    },
+    "suggested": {
+      "title": "Suggested",
+      "type": "integer"
+    },
+    "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+    },
+    "rejected": {
+      "title": "Rejected",
+      "type": "integer"
+    },
+    "not_reviewed": {
+      "title": "Not Reviewed",
+      "type": "integer"
+    },
+    "acceptance_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Accepted among the actions decided on",
+      "title": "Acceptance Rate"
+    },
+    "accepted_results": {
+      "$ref": "#/$defs/ActionResults",
+      "description": "Stories with at least one accepted action"
+    },
+    "other_results": {
+      "$ref": "#/$defs/ActionResults",
+      "description": "Stories with suggested actions, none accepted"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionTypeResults"
+      },
+      "title": "Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project_id",
+    "stories",
+    "suggested",
+    "accepted",
+    "rejected",
+    "not_reviewed",
+    "accepted_results",
+    "other_results",
+    "actions"
+  ],
+  "title": "RecommendationResults",
+  "type": "object"
+}

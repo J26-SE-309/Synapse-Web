@@ -25,6 +25,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { EFFORT_PAGES } from "../_nav";
 import { useHistory, useModels, usePin } from "../_lib/api";
 import { points, when } from "../_lib/format";
+import { OutcomeLearning } from "./OutcomeLearning";
 import { SummaryCards } from "./SummaryCards";
 
 /** What each of the module's other pages is for, on its card. */
@@ -185,6 +186,19 @@ function Overview({ project }: { project: Project }) {
           <p className="text-sm text-muted-foreground">How risky the estimated stories are, what was decided, and how they turned out.</p>
         </div>
         <SummaryCards project={project} />
+      </section>
+
+      <section aria-labelledby="learning-heading" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="learning-heading" className="text-xl font-semibold tracking-tight">
+            Learning from outcomes
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Every closed sprint shows how well the risk matched what really happened, and the team&apos;s risk is adjusted once
+            that helps.
+          </p>
+        </div>
+        <OutcomeLearning project={project} />
       </section>
 
       <section aria-labelledby="steps-heading" className="space-y-4">

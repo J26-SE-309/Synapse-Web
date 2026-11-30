@@ -122,7 +122,7 @@
             }
           ],
           "default": null,
-          "description": "The latest decision",
+          "description": "The latest decision on the estimate",
           "title": "Feedback"
         },
         "outcome": {

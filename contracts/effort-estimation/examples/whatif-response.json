@@ -1,0 +1,163 @@
+{
+  "configuration_id": "fasttext-lightgbm",
+  "selection_mode": "auto",
+  "selection_reason": "pooled winner: the project is not in the leaderboard",
+  "before": {
+    "stories": [
+      {
+        "story_id": "ST-101",
+        "change": "kept",
+        "split_from": null,
+        "predicted_story_points": 3.1,
+        "prediction_interval": {
+          "lower": 1.12,
+          "upper": 6.9
+        },
+        "effort_category": "medium",
+        "spillover_probability": 0.8049,
+        "sprint_risk_level": "high"
+      },
+      {
+        "story_id": "ST-102",
+        "change": "kept",
+        "split_from": null,
+        "predicted_story_points": 3.23,
+        "prediction_interval": {
+          "lower": 1.17,
+          "upper": 7.25
+        },
+        "effort_category": "medium",
+        "spillover_probability": 0.8049,
+        "sprint_risk_level": "high"
+      },
+      {
+        "story_id": "ST-103",
+        "change": "kept",
+        "split_from": null,
+        "predicted_story_points": 2.95,
+        "prediction_interval": {
+          "lower": 1.08,
+          "upper": 6.5
+        },
+        "effort_category": "medium",
+        "spillover_probability": 0.75,
+        "sprint_risk_level": "high"
+      }
+    ],
+    "sprint": {
+      "stories": 3,
+      "runs": 10000,
+      "committed_points": {
+        "p10": 6.02,
+        "p50": 10.37,
+        "p90": 17.11
+      },
+      "capacity_points": {
+        "p10": 7.47,
+        "p50": 9.98,
+        "p90": 12.58
+      },
+      "overcommit_probability": 0.5439,
+      "sprint_risk_level": "medium",
+      "expected_overflow_points": 2.45,
+      "overflow_if_over_p50": 3.5,
+      "expected_stories_at_risk": 2.36,
+      "stories_at_risk_p90": 3,
+      "recommendations": [
+        {
+          "action": "reduce_sprint_scope",
+          "message": "In 54% of simulated sprints the committed work exceeds the team's capacity (by about 2 points on average). Move about 4 points out of the sprint.",
+          "triggered_by": "Sprint load and timing",
+          "expected_effect": null
+        }
+      ]
+    }
+  },
+  "after": {
+    "stories": [
+      {
+        "story_id": "ST-101",
+        "change": "kept",
+        "split_from": null,
+        "predicted_story_points": 3.1,
+        "prediction_interval": {
+          "lower": 1.12,
+          "upper": 6.9
+        },
+        "effort_category": "medium",
+        "spillover_probability": 0.8049,
+        "sprint_risk_level": "high"
+      },
+      {
+        "story_id": "ST-102/1",
+        "change": "split",
+        "split_from": "ST-102",
+        "predicted_story_points": 1.61,
+        "prediction_interval": {
+          "lower": 0.58,
+          "upper": 3.62
+        },
+        "effort_category": "small",
+        "spillover_probability": 0.8049,
+        "sprint_risk_level": "high"
+      },
+      {
+        "story_id": "ST-102/2",
+        "change": "split",
+        "split_from": "ST-102",
+        "predicted_story_points": 1.61,
+        "prediction_interval": {
+          "lower": 0.58,
+          "upper": 3.62
+        },
+        "effort_category": "small",
+        "spillover_probability": 0.8049,
+        "sprint_risk_level": "high"
+      },
+      {
+        "story_id": "ST-110",
+        "change": "added",
+        "split_from": null,
+        "predicted_story_points": 3.02,
+        "prediction_interval": {
+          "lower": 1.09,
+          "upper": 6.74
+        },
+        "effort_category": "medium",
+        "spillover_probability": 0.7583,
+        "sprint_risk_level": "high"
+      }
+    ],
+    "sprint": {
+      "stories": 4,
+      "runs": 10000,
+      "committed_points": {
+        "p10": 6.41,
+        "p50": 10.45,
+        "p90": 16.51
+      },
+      "capacity_points": {
+        "p10": 7.41,
+        "p50": 9.97,
+        "p90": 12.56
+      },
+      "overcommit_probability": 0.5533,
+      "sprint_risk_level": "medium",
+      "expected_overflow_points": 2.33,
+      "overflow_if_over_p50": 3.38,
+      "expected_stories_at_risk": 3.17,
+      "stories_at_risk_p90": 4,
+      "recommendations": [
+        {
+          "action": "reduce_sprint_scope",
+          "message": "In 55% of simulated sprints the committed work exceeds the team's capacity (by about 2 points on average). Move about 4 points out of the sprint.",
+          "triggered_by": "Sprint load and timing",
+          "expected_effect": null
+        }
+      ]
+    }
+  },
+  "removed": [
+    "ST-103"
+  ]
+}

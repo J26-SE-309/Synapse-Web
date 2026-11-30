@@ -12,8 +12,11 @@ COMPONENTS = ("requirement-quality", "story-refinement", "traceability", "effort
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # The gateway's own database (orchestration runs, audit). Components keep their data in their own databases.
-    database_url: str = "postgresql+psycopg://platform_user:platform-local@localhost:5440/platform_db"
+    # The gateway's own database (projects, backlogs, sprints; orchestration runs). Components keep their data in
+    # their own databases. DATABASE_URL (in gateway/.env, never committed) names the hosted database (Neon); without
+    # it the gateway uses the local one, the platform-db container of docker-compose.yml.
+    database_url: str | None = None
+    local_database_url: str = "postgresql+psycopg://platform_user:platform-local@localhost:5440/platform_db"
     cors_origins: list[str] = ["http://localhost:3000"]
 
     requirement_quality_url: str = "http://localhost:8001"
@@ -23,6 +26,31 @@ class Settings(BaseSettings):
 
     service_timeout_seconds: float = 30.0
     health_timeout_seconds: float = 2.0
+
+    # Sign-in (NFR5, app/auth.py). SESSION_SECRET signs the session cookies (gateway/.env, never committed); without
+    # it a random one is made at start-up, so sessions end when the gateway restarts.
+    session_secret: str | None = None
+    session_hours: int = 12
+    # Session cookies are Secure when a request comes over HTTPS (deploy/Caddyfile); true makes them Secure always.
+    cookie_secure: bool = False
+    allow_signup: bool = True  # anyone may create an account; the first one is the administrator
+    # The key a component asks for in X-Service-Key, so only the gateway reaches it (the effort service's
+    # SERVICE_KEY); none: the component takes calls without one.
+    effort_estimation_key: str | None = None
+
+    def component_keys(self) -> dict[str, str]:
+        """Base URL -> key, for the components that ask for one."""
+        keys = {"effort-estimation": self.effort_estimation_key}
+        return {self.component_urls()[slug]: key for slug, key in keys.items() if key}
+
+    @property
+    def database(self) -> str:
+        """The database to use, with the driver SQLAlchemy needs (hosted providers hand out postgresql:// URLs)."""
+        url = self.database_url or self.local_database_url
+        for scheme in ("postgresql://", "postgres://"):
+            if url.startswith(scheme):
+                return "postgresql+psycopg://" + url.removeprefix(scheme)
+        return url
 
     def component_urls(self) -> dict[str, str]:
         """Base URL of each component service, keyed by slug, in pipeline order."""

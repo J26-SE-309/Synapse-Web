@@ -2,6 +2,7 @@ import {
   FlaskConicalIcon,
   HistoryIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   ScrollTextIcon,
   SparklesIcon,
 } from "lucide-react";
@@ -15,4 +16,5 @@ export const EFFORT_PAGES: NavPage[] = [
   { href: "/effort-estimation/models", title: "Models", icon: FlaskConicalIcon },
   { href: "/effort-estimation/history", title: "Team history", icon: HistoryIcon },
   { href: "/effort-estimation/predictions", title: "Prediction log", icon: ScrollTextIcon },
+  { href: "/effort-estimation/actions", title: "Suggested actions", icon: ListChecksIcon },
 ];

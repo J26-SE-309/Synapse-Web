@@ -1,0 +1,56 @@
+{
+  "project_id": "TUTOR",
+  "sprint_id": "TUTOR-S5",
+  "stories": [
+    {
+      "story_id": "ST-101",
+      "title": "As a tutor I want to see my upcoming sessions so that I can prepare",
+      "story_points": 3,
+      "issue_type": "Story",
+      "priority": "Major"
+    },
+    {
+      "story_id": "ST-102",
+      "title": "As a student I want to book a session so that I get help",
+      "story_points": 8,
+      "issue_type": "Story",
+      "priority": "Major",
+      "dep_out_degree": 1
+    },
+    {
+      "story_id": "ST-103",
+      "title": "Session reminders are sent twice",
+      "story_points": 2,
+      "issue_type": "Bug",
+      "priority": "High"
+    }
+  ],
+  "team_context": {
+    "velocity_mean": 10,
+    "velocity_variance": 4,
+    "closed_sprints": 6
+  },
+  "sprint_context": {
+    "length_days": 14,
+    "capacity_points": 10
+  },
+  "changes": [
+    {
+      "kind": "remove",
+      "story_id": "ST-103"
+    },
+    {
+      "kind": "split",
+      "story_id": "ST-102",
+      "parts": 2
+    },
+    {
+      "kind": "add",
+      "story": {
+        "story_id": "ST-110",
+        "title": "As a tutor I want to cancel a session",
+        "story_points": 2
+      }
+    }
+  ]
+}
