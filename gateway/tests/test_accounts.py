@@ -11,6 +11,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from app import auth, tables
 from app.config import get_settings
 from app.http import ServiceKeys
+from app.main import create_app
 
 
 @pytest.fixture
@@ -113,6 +114,20 @@ def test_behind_the_https_proxy_the_session_cookie_is_secure(app):
     login = proxied.post("/api/v1/auth/login", json=registration, headers=https)
     assert login.status_code == 200 and "; secure" in login.headers["set-cookie"].lower()
     assert "; secure" in proxied.post("/api/v1/auth/logout", headers=https).headers["set-cookie"].lower()
+
+
+def test_any_gateway_process_with_the_same_secret_accepts_a_session(app, monkeypatch):
+    """NFR8: a session is a signed cookie, not a record in one process, so gateways scale out without sticky
+    sessions as long as they share SESSION_SECRET."""
+    monkeypatch.setattr(get_settings(), "session_secret", "shared-by-every-gateway-process")
+    token = signed_in(app, "ama@example.org").cookies.get(auth.COOKIE)
+    other = TestClient(create_app())  # another gateway, on the same database
+    other.cookies.set(auth.COOKIE, token)
+    assert other.get("/api/v1/auth/me").json()["email"] == "ama@example.org"
+    # without SESSION_SECRET every process makes its own at start-up, and refuses the others' sessions
+    monkeypatch.setattr(get_settings(), "session_secret", None)
+    monkeypatch.setattr(auth, "_made_secret", None)
+    assert other.get("/api/v1/auth/me").status_code == 401
 
 
 def test_new_accounts_can_be_closed_after_the_first(app, monkeypatch):
