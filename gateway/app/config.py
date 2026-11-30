@@ -27,6 +27,22 @@ class Settings(BaseSettings):
     service_timeout_seconds: float = 30.0
     health_timeout_seconds: float = 2.0
 
+    # Sign-in (NFR5, app/auth.py). SESSION_SECRET signs the session cookies (gateway/.env, never committed); without
+    # it a random one is made at start-up, so sessions end when the gateway restarts.
+    session_secret: str | None = None
+    session_hours: int = 12
+    # Session cookies are Secure when a request comes over HTTPS (deploy/Caddyfile); true makes them Secure always.
+    cookie_secure: bool = False
+    allow_signup: bool = True  # anyone may create an account; the first one is the administrator
+    # The key a component asks for in X-Service-Key, so only the gateway reaches it (the effort service's
+    # SERVICE_KEY); none: the component takes calls without one.
+    effort_estimation_key: str | None = None
+
+    def component_keys(self) -> dict[str, str]:
+        """Base URL -> key, for the components that ask for one."""
+        keys = {"effort-estimation": self.effort_estimation_key}
+        return {self.component_urls()[slug]: key for slug, key in keys.items() if key}
+
     @property
     def database(self) -> str:
         """The database to use, with the driver SQLAlchemy needs (hosted providers hand out postgresql:// URLs)."""

@@ -33,6 +33,9 @@ services:
       STORY_REFINEMENT_URL: http://host.docker.internal:8002
       TRACEABILITY_URL: http://host.docker.internal:8003
       EFFORT_ESTIMATION_URL: http://host.docker.internal:8004
+      # Behind the HTTPS proxy (profile "https"), uvicorn takes the scheme from its X-Forwarded-Proto, so the session
+      # cookie is Secure. Only this machine reaches the published port, so any sender is trusted.
+      FORWARDED_ALLOW_IPS: "*"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -45,14 +48,38 @@ services:
     build:
       context: .
       args:
-        # The browser calls the gateway, so this is a URL on your machine, not a container name.
-        NEXT_PUBLIC_GATEWAY_URL: http://localhost:8000
+        # The browser calls the gateway, so this is a URL on your machine, not a container name. Behind the HTTPS
+        # proxy it is the proxy's address, SYNAPSE_URL=https://localhost (README.md "HTTPS").
+        NEXT_PUBLIC_GATEWAY_URL: ${SYNAPSE_URL:-http://localhost:8000}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
       - gateway
 
+  # HTTPS in front of the web app and the gateway (NFR5, deploy/Caddyfile). Only with --profile https and
+  # SYNAPSE_URL=https://localhost: README.md "HTTPS".
+  proxy:
+    image: caddy:2.10-alpine
+    profiles: ["https"]
+    environment:
+      SYNAPSE_HOST: ${SYNAPSE_HOST:-localhost}
+    # Only 443: Windows often holds port 80 itself (HTTP.sys). On a server, add "80:80" so plain HTTP is redirected;
+    # Caddy gets its certificate over 443 either way.
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data  # Caddy's certificate authority and certificates, kept so its root stays trusted
+      - caddy-config:/config
+    depends_on:
+      - web
+      - gateway
+
 volumes:
-  # Fixed name keeps the data whether this file runs alone or from AgilePlatform/docker-compose.yml.
+  # Fixed names keep the data whether this file runs alone or from AgilePlatform/docker-compose.yml.
   platform-db-data:
     name: platform-db-data
+  caddy-data:
+    name: synapse-caddy-data
+  caddy-config:
+    name: synapse-caddy-config

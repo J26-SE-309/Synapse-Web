@@ -116,6 +116,7 @@ The shell, theme and UI kit are shared, so every module looks and behaves the sa
 |---|---|
 | **Ownership guard** | Fails if the pull request adds, edits, deletes or renames a file in another developer's folder. Fails if it changes shared files, until [@Nikeshala22](https://github.com/Nikeshala22) approves the pull request. Fails if a non-lead branch changes `.github/`. Also makes sure pull requests into `dev` come from a developer branch opened by its owner (or the lead), and pull requests into `main` come only from `dev`. |
 | **Build and test** | Installs dependencies, then runs lint, type-check, **everyone's** tests and the production build of the web app, and the gateway's lint and tests, which also check every contract example against its schema. A change that breaks another module fails here even if it never touches that module's files. |
+| **Dependency audit** | Looks up known vulnerabilities (NFR5) in the packages the web app runs with (`npm audit --omit=dev`) and in the gateway's (`pip-audit`); it also runs every Monday, because advisories appear without the code changing. Not required for merging: when it fails, update the package it names (`npm audit fix`, or a newer minimum in `gateway/pyproject.toml`). |
 
 Merging also requires your branch to be up to date with `dev`, so the checks always run against everyone's latest work.
 
@@ -186,6 +187,14 @@ A project can be filled with a complete demonstration backlog (`gateway/app/demo
 .venv\Scripts\python -m app.devdata demo MY-PROJECT --replace
 ```
 
+### Signing in
+
+Every page needs an account (NFR5); the web app shows the sign-in screen until there is one, and *Create an account* makes it. The first account on a gateway is its **administrator** and sees every project. Everyone else sees the projects they created or were added to: a project's owners add people by the email of their account under *Members of …* in the project picker, as members or owners. For a project someone may not see, the gateway answers 404 on every route, the components' routes included, and never asks the component.
+
+- Projects made before sign-in existed, or by `app.devdata`, have no members yet: only the administrator sees them until they add people. Teammates each create an account first.
+- Sessions are an HttpOnly cookie that lasts 12 hours, signed with `SESSION_SECRET` from `gateway/.env`. Set it to a long random value (`python -c "import secrets; print(secrets.token_urlsafe(32))"`); without it the gateway makes one at start-up, and everyone signs in again after a restart. `ALLOW_SIGNUP=false` lets nobody but the first account sign up. Passwords are kept as scrypt hashes.
+- The gateway is the way into a component: it never passes the browser's cookies on, and once the effort service has a key it answers only calls that carry it. Put the same long random value in `EFFORT_ESTIMATION_KEY` here and `SERVICE_KEY` in that service's `backend/.env`.
+
 ### Everything in Docker
 
 - This repository only (web app, gateway and its database): `docker compose up --build`
@@ -196,6 +205,23 @@ A project can be filled with a complete demonstration backlog (`gateway/app/demo
 | Web app | http://localhost:3000 |
 | API gateway | http://localhost:8000/docs |
 | Gateway database | `localhost:5440`, database `platform_db`, user `platform_user` / `platform-local` |
+
+### HTTPS
+
+The `https` profile puts [Caddy](https://caddyserver.com) in front of the web app and the gateway (`deploy/Caddyfile`), at one address: the gateway's paths (`/api/*`, `/health`, `/docs`) go to the gateway and everything else to the web app. It accepts TLS 1.2 and 1.3 only, and the gateway makes the session cookie Secure. Only port 443 is published, because Windows often holds port 80 itself; on a server, publish 80 too so plain HTTP is redirected. The web app has to be built to call the gateway there, so set `SYNAPSE_URL` too (from this folder, or from the platform folder for everything):
+
+```powershell
+$env:SYNAPSE_URL = "https://localhost"; docker compose --profile https up --build
+```
+
+Open https://localhost. Caddy signs `localhost` with its own certificate authority, so the browser warns until you trust that authority (or you accept the warning for a local demo). To trust it, copy its root certificate out and add it to your own trusted roots:
+
+```powershell
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt
+Import-Certificate -FilePath caddy-root.crt -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+`SYNAPSE_URL` stays set in that PowerShell window: `Remove-Item Env:SYNAPSE_URL` before building without the proxy again. On a server with a public name, set `SYNAPSE_HOST` to it (and `SYNAPSE_URL` to `https://` and that name), publish ports 80 and 443 beyond 127.0.0.1 (add the 80 mapping), and Caddy gets a Let's Encrypt certificate itself and adds HSTS.
 
 ## Project Lead
 

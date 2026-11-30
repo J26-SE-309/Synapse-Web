@@ -8,10 +8,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import db
+from app import auth, db, tables
 from app.main import create_app
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
+# Tests act as the administrator, who sees every project, unless they sign in themselves (tests/test_accounts.py).
+ADMIN = {"id": 1, "email": "admin@example.org", "name": "Administrator", "password_hash": "-", "is_admin": True}
 
 
 def example(component: str, name: str):
@@ -53,6 +55,8 @@ class FakeComponents:
             return httpx2.Response(200, json={"items": items})
         if component == "effort-estimation" and path.startswith("/api/v1/projects/") and "/sprints/" in path:
             return httpx2.Response(200, json=example(component, "sprint-update"))
+        if (component, path) == ("effort-estimation", "/api/v1/predictions/TUTOR-PREDICTION"):
+            return httpx2.Response(200, json={**example(component, "prediction-detail"), "project_id": "TUTOR"})
         if (component, path) == ("effort-estimation", "/api/v1/estimate"):
             template = example(component, "estimate-response")["predictions"][0]
             return httpx2.Response(
@@ -73,6 +77,7 @@ def components() -> FakeComponents:
 def client(components, monkeypatch):
     monkeypatch.setattr(db, "database_ok", lambda: False)
     with TestClient(create_app(transport=httpx2.MockTransport(components.handler))) as test_client:
+        test_client.app.dependency_overrides[auth.current_user] = lambda: tables.User(**ADMIN)
         yield test_client
 
 
@@ -88,6 +93,9 @@ def database(client, monkeypatch):
     engine = memory_engine()
     assert db.migrate(engine)
     sessions = sessionmaker(bind=engine, autoflush=False)
+    with sessions() as opened:  # the administrator the client acts as owns what it creates
+        opened.add(tables.User(**ADMIN))
+        opened.commit()
 
     def session():
         with sessions() as opened:
