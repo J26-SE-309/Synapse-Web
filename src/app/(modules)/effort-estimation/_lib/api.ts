@@ -21,6 +21,7 @@ import type {
   PredictionDetail,
   PredictionPage,
   ProjectSummary,
+  RecommendationResults,
   Recorded,
   SprintRiskResponse,
   WhatIfRequest,
@@ -39,6 +40,7 @@ export const effortKeys = {
   history: (projectId: string) => [...effortKeys.all, projectId, "history"] as const,
   summary: (projectId: string) => [...effortKeys.all, projectId, "summary"] as const,
   calibration: (projectId: string) => [...effortKeys.all, projectId, "calibration"] as const,
+  actionResults: (projectId: string) => [...effortKeys.all, projectId, "action-results"] as const,
   predictions: (projectId: string, filters: PredictionFilters) =>
     [...effortKeys.all, projectId, "predictions", filters] as const,
   prediction: (predictionId: string) => [...effortKeys.all, "prediction", predictionId] as const,
@@ -93,6 +95,14 @@ export function useSummary(projectId: string) {
   return useQuery({
     queryKey: effortKeys.summary(projectId),
     queryFn: () => gatewayFetch<ProjectSummary>(`${project(projectId)}/summary`),
+  });
+}
+
+/** Measuring the recommendations: what was accepted, and how those stories turned out. */
+export function useActionResults(projectId: string) {
+  return useQuery({
+    queryKey: effortKeys.actionResults(projectId),
+    queryFn: () => gatewayFetch<RecommendationResults>(`${project(projectId)}/recommendations`),
   });
 }
 

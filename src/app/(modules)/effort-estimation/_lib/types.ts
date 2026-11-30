@@ -406,3 +406,42 @@ export interface CalibrationReport {
   curve: { model: number; team: number }[];
   effort: { outcomes: number; mae?: number | null; interval_coverage?: number | null };
 }
+
+// ------------------------------------------------------------------------------------------- measuring the actions
+
+export interface ActionResults {
+  /** Stories whose outcome is known. */
+  stories: number;
+  risk_before?: number | null;
+  /** What the models expected once the accepted action was done (the most effective accepted one per story). */
+  expected_after?: number | null;
+  /** Share that spilled over, were re-estimated or reopened. */
+  at_risk?: number | null;
+}
+
+export interface ActionTypeResults {
+  action: RecommendationAction;
+  suggested: number;
+  accepted: number;
+  rejected: number;
+  risk_before?: number | null;
+  expected_after?: number | null;
+  accepted_outcomes: number;
+  accepted_at_risk?: number | null;
+  other_outcomes: number;
+  other_at_risk?: number | null;
+}
+
+/** What product owners accepted, and how those stories turned out (contracts/effort-estimation/recommendation-results). */
+export interface RecommendationResults {
+  project_id: string;
+  stories: number;
+  suggested: number;
+  accepted: number;
+  rejected: number;
+  not_reviewed: number;
+  acceptance_rate?: number | null;
+  accepted_results: ActionResults;
+  other_results: ActionResults;
+  actions: ActionTypeResults[];
+}

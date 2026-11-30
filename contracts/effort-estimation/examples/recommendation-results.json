@@ -1,0 +1,83 @@
+{
+  "project_id": "TUTOR",
+  "stories": 12,
+  "suggested": 31,
+  "accepted": 6,
+  "rejected": 3,
+  "not_reviewed": 22,
+  "acceptance_rate": 0.6667,
+  "accepted_results": {
+    "stories": 6,
+    "risk_before": 0.7973,
+    "expected_after": 0.7661,
+    "at_risk": 0.3333
+  },
+  "other_results": {
+    "stories": 6,
+    "risk_before": 0.805,
+    "expected_after": null,
+    "at_risk": 0.3333
+  },
+  "actions": [
+    {
+      "action": "add_acceptance_criteria",
+      "suggested": 6,
+      "accepted": 0,
+      "rejected": 0,
+      "risk_before": 0.8207,
+      "expected_after": 0.8207,
+      "accepted_outcomes": 0,
+      "accepted_at_risk": null,
+      "other_outcomes": 6,
+      "other_at_risk": 0.3333
+    },
+    {
+      "action": "reduce_sprint_scope",
+      "suggested": 11,
+      "accepted": 1,
+      "rejected": 1,
+      "risk_before": 0.7987,
+      "expected_after": 0.8072,
+      "accepted_outcomes": 1,
+      "accepted_at_risk": 1.0,
+      "other_outcomes": 10,
+      "other_at_risk": 0.3
+    },
+    {
+      "action": "refine_requirement",
+      "suggested": 5,
+      "accepted": 1,
+      "rejected": 1,
+      "risk_before": 0.8003,
+      "expected_after": 0.791,
+      "accepted_outcomes": 1,
+      "accepted_at_risk": 0.0,
+      "other_outcomes": 4,
+      "other_at_risk": 0.0
+    },
+    {
+      "action": "resolve_dependency",
+      "suggested": 6,
+      "accepted": 2,
+      "rejected": 0,
+      "risk_before": 0.8207,
+      "expected_after": 0.7738,
+      "accepted_outcomes": 2,
+      "accepted_at_risk": 0.5,
+      "other_outcomes": 4,
+      "other_at_risk": 0.25
+    },
+    {
+      "action": "split_story",
+      "suggested": 3,
+      "accepted": 2,
+      "rejected": 1,
+      "risk_before": 0.8128,
+      "expected_after": 0.7635,
+      "accepted_outcomes": 2,
+      "accepted_at_risk": 0.0,
+      "other_outcomes": 1,
+      "other_at_risk": 0.0
+    }
+  ]
+}
