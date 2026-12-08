@@ -423,12 +423,20 @@ export function StoryRefinementWorkspace({
         <div>
           <p className="text-xs font-semibold uppercase text-primary">03 · Candidate evaluation</p>
           <h2 id="evaluation-heading" className="mt-1 text-lg font-semibold">Why this candidate scored this way</h2>
-          <p className="text-sm text-muted-foreground">Scores are evidence prompts for human review, not a guarantee of correctness.</p>
+          <p className="text-sm text-muted-foreground">
+            {selectedCandidate.storyId} was scored against the selected requirement ({requirement.id}). The dimension rationales below explain the score and are evidence prompts for human review, not a guarantee of correctness.
+          </p>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <QualityEvaluation scores={selectedCandidate.assessment} />
           <INVESTChecklist criteria={evaluateInvestLocally(draft.userStory, draft.acceptanceCriteria)} />
           <AssumptionList assumptions={selectedCandidate.unsupportedAssumptions} />
+        </div>
+        <div className="flex justify-end border-t pt-4">
+          <Button type="button" onClick={() => void runAcceptanceCriteriaGeneration()} disabled={isGeneratingCriteria}>
+            {isGeneratingCriteria ? <LoaderCircleIcon aria-hidden className="animate-spin" /> : <SparklesIcon aria-hidden />}
+            {isGeneratingCriteria ? "Generating acceptance criteria..." : "Generate Acceptance Criteria from Selected Story"}
+          </Button>
         </div>
         </section>
       ) : null}

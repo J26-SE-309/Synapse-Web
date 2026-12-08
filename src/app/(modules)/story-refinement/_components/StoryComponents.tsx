@@ -137,12 +137,12 @@ export function INVESTChecklist({ criteria }: { criteria: InvestAssessment[] }) 
 }
 
 export function AssumptionList({ assumptions }: { assumptions: UnsupportedAssumption[] }) {
+  if (!assumptions.length) return null;
+
   return (
     <section aria-label="Unsupported Assumptions" className="space-y-2">
       <h3 className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground"><AlertTriangleIcon aria-hidden className="size-4 text-warning" /> Unsupported Assumptions</h3>
-        {assumptions.length ? (
-          <ul className="space-y-2">{assumptions.map((item) => <li key={item.assumption} className="rounded-sm bg-warning/10 p-3 text-xs"><p className="font-medium">“{item.assumption}”</p><p className="mt-1 text-muted-foreground">{item.why}</p></li>)}</ul>
-        ) : <p className="text-xs text-success">No unsupported assumptions detected in the current mock assessment.</p>}
+      <ul className="space-y-2">{assumptions.map((item) => <li key={item.assumption} className="rounded-sm bg-warning/10 p-3 text-xs"><p className="font-medium">“{item.assumption}”</p><p className="mt-1 text-muted-foreground">{item.why}</p></li>)}</ul>
     </section>
   );
 }
