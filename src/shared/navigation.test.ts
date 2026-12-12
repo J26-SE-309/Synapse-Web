@@ -12,6 +12,18 @@ describe("navigation", () => {
     ]);
     const effort = NAV_MODULES.find((entry) => entry.slug === "effort-estimation");
     expect(effort?.pages.map((page) => page.href)).toContain("/effort-estimation/models");
+    const refinement = NAV_MODULES.find((entry) => entry.slug === "story-refinement");
+    expect(refinement?.pages.map((page) => page.href)).toEqual([
+      "/story-refinement",
+      "/story-refinement/requirements",
+      "/story-refinement/refine",
+      "/story-refinement/candidates",
+      "/story-refinement/evaluation",
+      "/story-refinement/acceptance-criteria",
+      "/story-refinement/review",
+      "/story-refinement/sprint",
+      "/story-refinement/history",
+    ]);
   });
 
   it("puts the backlog and sprints with the platform, not inside a component", () => {
@@ -24,6 +36,10 @@ describe("navigation", () => {
     expect(breadcrumbs("/traceability").map((crumb) => crumb.title)).toEqual(["Traceability"]);
     expect(breadcrumbs("/effort-estimation").map((crumb) => crumb.title)).toEqual(["Effort & Sprint Risk"]);
     expect(breadcrumbs("/effort-estimation/models").map((crumb) => crumb.title)).toEqual(["Effort & Sprint Risk", "Models"]);
+    expect(breadcrumbs("/story-refinement/acceptance-criteria").map((crumb) => crumb.title)).toEqual([
+      "Story Refinement",
+      "Acceptance Criteria",
+    ]);
     expect(breadcrumbs("/backlog")).toEqual([{ title: "Backlog", href: "/backlog" }]);
     expect(breadcrumbs("/sprints/TUTOR-S4")).toEqual([
       { title: "Sprints", href: "/sprints" },

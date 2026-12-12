@@ -152,6 +152,8 @@ npm install
 npm run dev
 ```
 
+`npm run dev` starts (or rebuilds) the API gateway and its PostgreSQL database in Docker before starting Next.js. Keep Docker Desktop running. If you run the gateway with the local Python command below instead, start the web app with `npm run dev:web` to avoid starting a second gateway.
+
 Open http://localhost:3000. Before pushing, run the same checks CI runs:
 
 ```powershell
