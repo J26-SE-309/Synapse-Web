@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 
 import { UserStoryQualityEvaluationView } from "../_components/UserStoryQualityEvaluationView";
 
-export const metadata: Metadata = { title: "User Story Quality Evaluation · Story Refinement" };
+export const metadata: Metadata = { title: "Quality Score & Acceptance Criteria · Story Refinement" };
 
 export default async function UserStoryQualityEvaluationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requirementId?: string | string[]; candidateId?: string | string[] }>;
+  searchParams: Promise<{ requirementId?: string | string[]; candidateId?: string | string[]; resumeId?: string | string[] }>;
 }) {
-  const { requirementId, candidateId } = await searchParams;
+  const { requirementId, candidateId, resumeId } = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || undefined;
-  return <UserStoryQualityEvaluationView initialRequirementId={first(requirementId)} initialCandidateId={first(candidateId)} />;
+  return (
+    <UserStoryQualityEvaluationView
+      initialRequirementId={first(requirementId)}
+      initialCandidateId={first(candidateId)}
+      initialResumeId={first(resumeId)}
+    />
+  );
 }

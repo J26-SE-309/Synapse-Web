@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, ClipboardCheckIcon, HistoryIcon, ListChecksIcon, ListTodoIcon } from "lucide-react";
+import { ArrowRightIcon, GaugeIcon, ListTodoIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
@@ -32,34 +32,26 @@ const WORKFLOW = [
   {
     step: "1",
     title: "Choose a validated requirement",
-    description: "Start from an accepted requirement and keep its source visible throughout refinement.",
+    description: "Select one accepted requirement to use as the source for story generation.",
     href: "/story-refinement/requirements",
-    action: "Browse requirements",
+    action: "Select requirement",
     icon: ListTodoIcon,
   },
   {
     step: "2",
-    title: "Generate and refine the story",
-    description: "Add only relevant project context, compare candidates, and keep the requirement as the source of truth.",
-    href: "/story-refinement/refine",
-    action: "Open refinement",
-    icon: ListChecksIcon,
+    title: "Generate user stories",
+    description: "Generate story options for the selected requirement and edit a candidate before review.",
+    href: "/story-refinement/candidates",
+    action: "Generate stories",
+    icon: SparklesIcon,
   },
   {
     step: "3",
-    title: "Prepare testable acceptance criteria",
-    description: "Review quality findings and criteria before handing the draft to a human reviewer.",
-    href: "/story-refinement/acceptance-criteria",
-    action: "Review criteria",
-    icon: ClipboardCheckIcon,
-  },
-  {
-    step: "4",
-    title: "Review and decide",
-    description: "Approve or request changes. Backlog integration is an explicit next action, not an automatic side effect.",
-    href: "/story-refinement/review",
-    action: "Open human review",
-    icon: HistoryIcon,
+    title: "Review quality & acceptance criteria",
+    description: "Inspect available quality metrics and testable acceptance criteria for a generated story.",
+    href: "/story-refinement/evaluation",
+    action: "View quality & criteria",
+    icon: GaugeIcon,
   },
 ] as const;
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon, CheckCircle2Icon, ListFilterIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CheckCircle2Icon, ListFilterIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -13,7 +14,7 @@ import { Input } from "@/shared/ui/input";
 
 import { MOCK_REQUIREMENTS } from "../_lib/mock-service";
 import type { ValidatedRequirement } from "../_lib/types";
-import { WorkflowIndicator } from "./WorkflowComponents";
+import { GenerationWorkflowIndicator } from "./WorkflowComponents";
 
 const PAGE_SIZE = 5;
 type StatusFilter = "all" | ValidatedRequirement["validationStatus"];
@@ -31,11 +32,15 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 
-export function ValidatedRequirementsView() {
+export function ValidatedRequirementsView({ initialRequirementId }: { initialRequirementId?: string }) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [quality, setQuality] = useState<QualityFilter>("all");
   const [page, setPage] = useState(1);
+  const [selectedRequirementId, setSelectedRequirementId] = useState(
+    MOCK_REQUIREMENTS.find((item) => item.id === initialRequirementId)?.id ?? MOCK_REQUIREMENTS[0]?.id ?? "",
+  );
 
   const filteredRequirements = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -71,7 +76,7 @@ export function ValidatedRequirementsView() {
         <p className="pt-1 text-xs text-muted-foreground">Component 1 owns requirement quality and ambiguity analysis. This page displays its validation results without repeating that analysis.</p>
       </PageHeader>
 
-      <WorkflowIndicator currentStep="Validated requirement" />
+      <GenerationWorkflowIndicator currentStep="requirements" requirementId={selectedRequirementId} />
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-sm border border-success/30 bg-success-soft px-2.5 py-1.5 font-medium text-success">
           <CheckCircle2Icon aria-hidden className="size-3.5" /> Component 1 validated
@@ -81,6 +86,21 @@ export function ValidatedRequirementsView() {
 
       <Card>
         <CardContent className="space-y-4 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 p-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">Selected requirement</p>
+              <p className="truncate text-sm font-semibold">
+                {MOCK_REQUIREMENTS.find((item) => item.id === selectedRequirementId)?.title ?? "Choose a requirement"}
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => router.push(`/story-refinement/candidates?requirementId=${encodeURIComponent(selectedRequirementId)}`)}
+              disabled={!selectedRequirementId}
+            >
+              <SparklesIcon aria-hidden /> Generate User Stories
+            </Button>
+          </div>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-56 flex-1 space-y-1.5">
               <label htmlFor="requirement-search" className="text-xs font-medium">Search requirements</label>
@@ -127,45 +147,40 @@ export function ValidatedRequirementsView() {
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-md border">
-            <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
-              <caption className="sr-only">Component 1 validated requirements and refinement actions</caption>
-              <thead className="bg-muted/60 text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-3 font-medium">Requirement ID</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Requirement text</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Quality score</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Validation status</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Source</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Date</th>
-                  <th scope="col" className="px-3 py-3 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+          <div role="radiogroup" aria-label="Select a requirement" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleRequirements.map((requirement) => (
-                  <tr key={requirement.id} className="align-top transition-colors hover:bg-muted/25">
-                    <th scope="row" className="whitespace-nowrap px-3 py-4 font-mono text-xs font-semibold">{requirement.id}</th>
-                    <td className="max-w-md px-3 py-4 leading-relaxed">{requirement.text}</td>
-                    <td className="whitespace-nowrap px-3 py-4 font-mono text-sm tabular-nums">{requirement.qualityScore === undefined ? "Not supplied" : `${Math.round(requirement.qualityScore * 100)}%`}</td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      <Badge variant={requirement.validationStatus === "Validated" ? "secondary" : "outline"}>{requirement.validationStatus}</Badge>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-xs text-muted-foreground">{requirement.source}</td>
-                    <td className="whitespace-nowrap px-3 py-4 text-xs text-muted-foreground">{formatDate(requirement.validatedAt)}</td>
-                    <td className="whitespace-nowrap px-3 py-4 text-right">
-                      <Button asChild size="sm">
-                        <Link href={`/story-refinement/refine?requirementId=${encodeURIComponent(requirement.id)}`}>
-                          Refine User Story <ArrowRightIcon aria-hidden />
-                        </Link>
-                      </Button>
-                    </td>
-                  </tr>
+                  <label
+                    key={requirement.id}
+                    className={`cursor-pointer rounded-md border p-3 transition-colors hover:bg-muted/30 ${selectedRequirementId === requirement.id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : ""}`}
+                  >
+                    <span className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="selected-requirement"
+                        value={requirement.id}
+                        checked={selectedRequirementId === requirement.id}
+                        onChange={() => setSelectedRequirementId(requirement.id)}
+                        aria-label={`Select ${requirement.id}: ${requirement.title}`}
+                        className="mt-1 size-4 accent-primary"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-semibold">{requirement.id}</span>
+                          <Badge variant={requirement.validationStatus === "Validated" ? "secondary" : "outline"}>{requirement.validationStatus}</Badge>
+                        </span>
+                        <span className="mt-1 block text-sm font-medium">{requirement.title}</span>
+                        <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-muted-foreground">{requirement.text}</span>
+                        <span className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span>Quality {requirement.qualityScore === undefined ? "not supplied" : `${Math.round(requirement.qualityScore * 100)}%`}</span>
+                          <span>{formatDate(requirement.validatedAt)}</span>
+                        </span>
+                      </span>
+                    </span>
+                  </label>
                 ))}
                 {!visibleRequirements.length ? (
-                  <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">No validated requirements match these filters.</td></tr>
+                  <p className="col-span-full px-4 py-12 text-center text-sm text-muted-foreground">No validated requirements match these filters.</p>
                 ) : null}
-              </tbody>
-            </table>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

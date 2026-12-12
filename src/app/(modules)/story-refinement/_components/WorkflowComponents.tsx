@@ -17,6 +17,59 @@ const WORKFLOW_STEPS = [
   { label: "Human review", href: "/story-refinement/review" },
 ] as const;
 
+const GENERATION_STEPS = [
+  { id: "requirements", label: "Requirements selection" },
+  { id: "generation", label: "User story generation" },
+  { id: "quality", label: "Quality score & acceptance criteria" },
+] as const;
+
+export function GenerationWorkflowIndicator({
+  currentStep,
+  requirementId,
+  candidateId,
+  resumeId,
+}: {
+  currentStep: (typeof GENERATION_STEPS)[number]["id"];
+  requirementId?: string;
+  candidateId?: string;
+  resumeId?: string;
+}) {
+  const requirement = requirementId ? `?requirementId=${encodeURIComponent(requirementId)}` : "";
+  const generationQuery = requirementId
+    ? `?requirementId=${encodeURIComponent(requirementId)}${resumeId ? `&resumeId=${encodeURIComponent(resumeId)}` : ""}`
+    : "";
+  const qualityQuery = requirementId
+    ? `?requirementId=${encodeURIComponent(requirementId)}${candidateId ? `&candidateId=${encodeURIComponent(candidateId)}` : ""}${resumeId ? `&resumeId=${encodeURIComponent(resumeId)}` : ""}`
+    : "";
+  const hrefs = {
+    requirements: `/story-refinement/requirements${requirement}`,
+    generation: `/story-refinement/candidates${generationQuery}`,
+    quality: `/story-refinement/evaluation${qualityQuery}`,
+  };
+
+  return (
+    <nav aria-label="User story generation workflow">
+      <ol className="grid gap-2 sm:grid-cols-3">
+        {GENERATION_STEPS.map((step, index) => {
+          const current = step.id === currentStep;
+          return (
+            <li key={step.id}>
+              <Link
+                href={hrefs[step.id]}
+                aria-current={current ? "step" : undefined}
+                className={`flex h-full items-center gap-2 rounded-md border p-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${current ? "border-primary bg-primary/10 font-semibold text-primary" : "bg-card text-muted-foreground hover:bg-muted"}`}
+              >
+                <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full border font-mono">{index + 1}</span>
+                <span>{step.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 export function WorkflowIndicator({ currentStep }: { currentStep: (typeof WORKFLOW_STEPS)[number]["label"] }) {
   return (
     <nav aria-label="Story refinement workflow">

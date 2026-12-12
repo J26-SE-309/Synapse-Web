@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { UserStoryQualityEvaluationView } from "./UserStoryQualityEvaluationView";
-import { createDemoGeneration, MOCK_REQUIREMENTS } from "../_lib/mock-service";
+import { createDemoGeneration, MOCK_REQUIREMENTS, saveGeneration } from "../_lib/mock-service";
 
 describe("UserStoryQualityEvaluationView", () => {
   it("evaluates the selected story and displays quality, INVEST, assumptions, and recommendations", () => {
@@ -12,6 +12,8 @@ describe("UserStoryQualityEvaluationView", () => {
     expect(screen.getByText("As a student, I need to book an available tutoring session so I can achieve the intended outcome.")).toBeInTheDocument();
     expect(screen.getByLabelText("Clarity score")).toHaveAttribute("aria-valuenow", "82");
     expect(screen.getByLabelText("Completeness score")).toHaveAttribute("aria-valuenow", "76");
+    expect(screen.getByText("Acceptance criteria")).toBeInTheDocument();
+    expect(screen.getAllByText("Given").length).toBeGreaterThan(0);
     expect(screen.getByText("Fail")).toBeInTheDocument();
     expect(screen.getAllByText("Not Assessed").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Warning").length).toBeGreaterThan(0);
@@ -22,12 +24,16 @@ describe("UserStoryQualityEvaluationView", () => {
   });
 
 
-  it("links Improve User Story back to the same selected requirement and candidate", () => {
+  it("links back to generation and exposes the existing acceptance-criteria editor", () => {
     render(<UserStoryQualityEvaluationView initialRequirementId="REQ-104" initialCandidateId="REQ-104-S2" />);
 
-    expect(screen.getByRole("link", { name: "Improve User Story" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /Back to User Story Generation/ })[0]).toHaveAttribute(
       "href",
-      "/story-refinement?requirementId=REQ-104&candidateId=REQ-104-S2",
+      "/story-refinement/candidates?requirementId=REQ-104",
+    );
+    expect(screen.getByRole("link", { name: "Edit acceptance criteria" })).toHaveAttribute(
+      "href",
+      "/story-refinement/acceptance-criteria?requirementId=REQ-104&candidateId=REQ-104-S2",
     );
   });
 
@@ -45,5 +51,31 @@ describe("UserStoryQualityEvaluationView", () => {
     render(<UserStoryQualityEvaluationView initialRequirementId="REQ-BANK-001" initialCandidateId="REQ-BANK-001-S1" />);
 
     expect(screen.queryByText("No unsupported assumptions detected in the current mock assessment.")).not.toBeInTheDocument();
+  });
+
+  it("restores the generated story and acceptance criteria from browser history", async () => {
+    window.localStorage.clear();
+    const base = createDemoGeneration(MOCK_REQUIREMENTS[0]);
+    const selected = base.candidates[0];
+    const record = {
+      ...base,
+      draft: {
+        userStory: "As a student, I want my edited story to survive navigation.",
+        acceptanceCriteria: [{ id: "AC99", given: "I am in the generation flow", when: "I open quality review", then: "my criteria are retained" }],
+      },
+    };
+    saveGeneration(record);
+
+    render(
+      <UserStoryQualityEvaluationView
+        initialRequirementId="REQ-104"
+        initialCandidateId={selected.storyId}
+        initialResumeId={record.id}
+      />,
+    );
+
+    expect(await screen.findByText("As a student, I want my edited story to survive navigation.")).toBeInTheDocument();
+    expect(screen.getByText("AC99")).toBeInTheDocument();
+    expect(screen.getByText("my criteria are retained")).toBeInTheDocument();
   });
 });

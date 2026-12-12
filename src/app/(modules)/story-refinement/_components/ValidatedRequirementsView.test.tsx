@@ -1,9 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ValidatedRequirementsView } from "./ValidatedRequirementsView";
 
+const mockPush = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
+
 describe("ValidatedRequirementsView", () => {
+  beforeEach(() => mockPush.mockClear());
+
   it("searches validated requirement IDs and text", () => {
     render(<ValidatedRequirementsView />);
 
@@ -24,24 +29,24 @@ describe("ValidatedRequirementsView", () => {
 
     fireEvent.change(screen.getByLabelText("Validation status"), { target: { value: "all" } });
     fireEvent.change(screen.getByLabelText("Quality score"), { target: { value: "high" } });
-    expect(screen.getByText("92%")).toBeInTheDocument();
-    expect(screen.queryByText("88%")).not.toBeInTheDocument();
+    expect(screen.getByText("Quality 92%")).toBeInTheDocument();
+    expect(screen.queryByText("Quality 88%")).not.toBeInTheDocument();
   });
 
-  it("paginates the table and carries the selected requirement ID into refinement", () => {
+  it("paginates selectable requirements and opens generation for the selected requirement", () => {
     render(<ValidatedRequirementsView />);
 
     expect(screen.getByText("Showing 1–5 of 9 requirements")).toBeInTheDocument();
-    const firstRow = screen.getByText("REQ-104").closest("tr");
-    expect(firstRow).not.toBeNull();
-    expect(within(firstRow!).getByRole("link", { name: /Refine User Story/ })).toHaveAttribute(
-      "href",
-      "/story-refinement/refine?requirementId=REQ-104",
-    );
+    expect(screen.getByRole("radio", { name: "Select REQ-104: Book a tutoring session" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Generate User Stories" }));
+    expect(mockPush).toHaveBeenCalledWith("/story-refinement/candidates?requirementId=REQ-104");
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getByText("Showing 6–9 of 9 requirements")).toBeInTheDocument();
     expect(screen.getByText("REQ-173")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Select REQ-173: View tutor availability" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate User Stories" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/story-refinement/candidates?requirementId=REQ-173");
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     expect(screen.getByText("REQ-104")).toBeInTheDocument();
   });
