@@ -6,9 +6,9 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { describeError } from "@/shared/api/gateway";
-import { useRegister, useSignIn } from "@/shared/auth/api";
+import { useForgotPassword, useRegister, useSignIn } from "@/shared/auth/api";
 import { SynapseMark } from "@/shared/illustrations";
-import { Alert, AlertDescription } from "@/shared/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -25,8 +25,9 @@ const registerSchema = z.object({
 const signInSchema = registerSchema.extend({ name: z.string(), password: z.string().min(1, "Enter your password.").max(200) });
 
 type Values = z.infer<typeof registerSchema>;
+type Mode = "sign-in" | "create" | "forgot";
 
-function AccountForm({ creating }: { creating: boolean }) {
+function AccountForm({ creating, onForgot }: { creating: boolean; onForgot: () => void }) {
   const signIn = useSignIn();
   const register = useRegister();
   const action = creating ? register : signIn;
@@ -62,7 +63,14 @@ function AccountForm({ creating }: { creating: boolean }) {
           <FieldError errors={[errors.email]} />
         </Field>
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="account-password">Password</FieldLabel>
+          <div className="flex items-baseline justify-between gap-2">
+            <FieldLabel htmlFor="account-password">Password</FieldLabel>
+            {creating ? null : (
+              <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={onForgot}>
+                Forgot password?
+              </Button>
+            )}
+          </div>
           <Input
             id="account-password"
             type="password"
@@ -87,12 +95,68 @@ function AccountForm({ creating }: { creating: boolean }) {
   );
 }
 
+const forgotSchema = z.object({ email });
+
+/** Asking for a reset link: the same answer whether or not the account exists (the gateway says so too). */
+function ForgotForm() {
+  const forgot = useForgotPassword();
+  const form = useForm<{ email: string }>({ resolver: zodResolver(forgotSchema), defaultValues: { email: "" }, mode: "onTouched" });
+  const { errors, isSubmitting } = form.formState;
+
+  if (forgot.isSuccess) {
+    return (
+      <Alert role="status">
+        <AlertTitle>Check your email</AlertTitle>
+        <AlertDescription>
+          {forgot.data.detail} It works once, for a short time. Nothing there? Check your spam folder, or ask again in a minute.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(async (values) => {
+        try {
+          await forgot.mutateAsync(values);
+        } catch {
+          // shown below
+        }
+      })}
+      className="space-y-5"
+    >
+      <Field data-invalid={!!errors.email}>
+        <FieldLabel htmlFor="forgot-email">Email</FieldLabel>
+        <Input id="forgot-email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...form.register("email")} />
+        <FieldDescription>We&apos;ll email you a link to choose a new password.</FieldDescription>
+        <FieldError errors={[errors.email]} />
+      </Field>
+      {forgot.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{describeError(forgot.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
+        {isSubmitting ? <Spinner aria-hidden /> : null}
+        Email me a link
+      </Button>
+    </form>
+  );
+}
+
+const HEADINGS: Record<Mode, { title: string; description: string }> = {
+  "sign-in": { title: "Sign in to Synapse", description: "Agile requirements, traceability and planning." },
+  create: { title: "Create your account", description: "You will see the projects you create or are added to." },
+  forgot: { title: "Reset your password", description: "Enter the email of your account." },
+};
+
 /**
- * Signing in, or creating an account (NFR5). Shown instead of the platform while nobody is signed in; the first
+ * Signing in, creating an account, or asking for a password reset link (NFR5). Shown instead of the platform while nobody is signed in; the first
  * account becomes the administrator, who sees every project.
  */
 export function SignInScreen() {
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>("sign-in");
+  const heading = HEADINGS[mode];
 
   return (
     <main className="app-canvas flex min-h-svh items-center justify-center px-4 py-10">
@@ -100,19 +164,21 @@ export function SignInScreen() {
         <CardHeader className="items-center text-center">
           <SynapseMark className="mx-auto size-10" />
           <CardTitle>
-            <h1 className="text-xl">{creating ? "Create your account" : "Sign in to Synapse"}</h1>
+            <h1 className="text-xl">{heading.title}</h1>
           </CardTitle>
-          <CardDescription>
-            {creating ? "You will see the projects you create or are added to." : "Agile requirements, traceability and planning."}
-          </CardDescription>
+          <CardDescription>{heading.description}</CardDescription>
         </CardHeader>
         <CardContent>
           {/* a new form for each mode, with that mode's checks */}
-          <AccountForm key={creating ? "create" : "sign-in"} creating={creating} />
+          {mode === "forgot" ? (
+            <ForgotForm />
+          ) : (
+            <AccountForm key={mode} creating={mode === "create"} onForgot={() => setMode("forgot")} />
+          )}
           <p className="mt-5 text-center text-sm text-muted-foreground">
-            {creating ? "Already have an account?" : "New to Synapse?"}{" "}
-            <Button variant="link" className="h-auto p-0" onClick={() => setCreating(!creating)}>
-              {creating ? "Sign in" : "Create an account"}
+            {mode === "create" ? "Already have an account?" : mode === "forgot" ? "Remembered it?" : "New to Synapse?"}{" "}
+            <Button variant="link" className="h-auto p-0" onClick={() => setMode(mode === "sign-in" ? "create" : "sign-in")}>
+              {mode === "sign-in" ? "Create an account" : "Sign in"}
             </Button>
           </p>
         </CardContent>

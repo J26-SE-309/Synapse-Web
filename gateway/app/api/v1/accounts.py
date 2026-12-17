@@ -1,15 +1,15 @@
-"""Accounts and project members (NFR5, app/auth.py): create an account, sign in and out, who is signed in, and who
-may see a project."""
+"""Accounts and project members (NFR5, app/auth.py): create an account, sign in and out, reset a forgotten
+password, who is signed in, and who may see a project."""
 
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from app import auth, tables
+from app import auth, mailer, tables
 from app.auth import CurrentUser, DbSession
 from app.config import get_settings
 
@@ -114,6 +114,65 @@ def logout(http: Request, response: Response) -> None:
 @router.get("/auth/me", response_model=Account)
 def me(user: CurrentUser) -> Account:
     return Account.model_validate(user)
+
+
+# ------------------------------------------------------------------ forgotten passwords
+
+FORGOT_ANSWER = "If an account uses that email, a link to reset its password is on its way."
+RESET_REFUSED = "This link has expired or has already been used. Ask for a new one."
+
+
+class ForgotPassword(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(max_length=254)
+
+
+class NewPassword(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+
+
+class Notice(BaseModel):
+    detail: str
+
+
+def _reset_email(user: tables.User, token: str) -> str:
+    settings = get_settings()
+    # the token goes after '#': browsers never send that part to a server, so it stays out of logs and referrers
+    link = f"{settings.web_url.rstrip('/')}/reset-password#token={token}"
+    return (f"Hello {user.name},\n\n"
+            f"Someone asked to reset the password of your Synapse account ({user.email}). To choose a new password, "
+            f"open this link within {settings.reset_minutes} minutes:\n\n{link}\n\n"
+            "The link works once. If you didn't ask for it, ignore this email: your password stays as it is.\n")
+
+
+@router.post("/auth/forgot", response_model=Notice, status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(request: ForgotPassword, background: BackgroundTasks, session: DbSession) -> Notice:
+    """Email a single-use link to choose a new password. The answer is the same whether or not the account exists,
+    so the form can't be used to find out who has one."""
+    try:
+        user = session.scalar(select(tables.User).where(tables.User.email == request.email.lower()))
+        token = auth.new_reset(session, user) if user is not None else None
+        session.commit()
+    except SQLAlchemyError:
+        raise _unavailable() from None
+    if token is not None:
+        background.add_task(mailer.send, user.email, "Reset your Synapse password", _reset_email(user, token))
+    return Notice(detail=FORGOT_ANSWER)
+
+
+@router.post("/auth/reset", response_model=Account)
+def reset_password(request: NewPassword, http: Request, response: Response, session: DbSession) -> Account:
+    """Choose a new password with the emailed link's token, and sign in. Every other session of the account ends."""
+    try:
+        user = auth.use_reset(session, request.token, request.password)
+        if user is None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, RESET_REFUSED)
+        session.commit()
+        return _signed_in(http, response, user)
+    except SQLAlchemyError:
+        raise _unavailable() from None
 
 
 # ------------------------------------------------------------------ a project's members

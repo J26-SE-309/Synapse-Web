@@ -36,6 +36,8 @@ services:
       # Behind the HTTPS proxy (profile "https"), uvicorn takes the scheme from its X-Forwarded-Proto, so the session
       # cookie is Secure. Only this machine reaches the published port, so any sender is trusted.
       FORWARDED_ALLOW_IPS: "*"
+      # Where password reset links point: the web app's address (behind the HTTPS proxy, SYNAPSE_URL).
+      WEB_URL: ${SYNAPSE_URL:-http://localhost:3000}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

@@ -34,6 +34,16 @@ class Settings(BaseSettings):
     # Session cookies are Secure when a request comes over HTTPS (deploy/Caddyfile); true makes them Secure always.
     cookie_secure: bool = False
     allow_signup: bool = True  # anyone may create an account; the first one is the administrator
+    # Forgotten passwords: the emailed link opens the web app at WEB_URL and works once, for RESET_MINUTES. Email goes
+    # through SMTP_* (gateway/.env); without SMTP_HOST the message is written to the gateway's log instead.
+    web_url: str = "http://localhost:3000"
+    reset_minutes: int = 30
+    smtp_host: str | None = None
+    smtp_port: int = 587  # 587 with STARTTLS, or 465 for TLS from the start
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None  # default: SMTP_USER
+    smtp_starttls: bool = True
     # The key a component asks for in X-Service-Key, so only the gateway reaches it (the effort service's
     # SERVICE_KEY); none: the component takes calls without one.
     effort_estimation_key: str | None = None

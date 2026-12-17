@@ -60,6 +60,22 @@ export function useRegister() {
   });
 }
 
+/** Ask for a password reset link by email; the gateway answers the same whether or not the account exists. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (request: { email: string }) => gatewayFetch<{ detail: string }>("api/v1/auth/forgot", json(request)),
+  });
+}
+
+/** Choose a new password with the emailed link's token; signs in (every older session of the account ends). */
+export function useResetPassword() {
+  const signedIn = useSignedIn();
+  return useMutation({
+    mutationFn: (request: { token: string; password: string }) => gatewayFetch<Account>("api/v1/auth/reset", json(request)),
+    onSuccess: signedIn,
+  });
+}
+
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({

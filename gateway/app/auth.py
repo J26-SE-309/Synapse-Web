@@ -9,6 +9,10 @@ The first account is the administrator, who sees every project (the development 
 the projects they are a member of: whoever creates a project owns it, and its owners add members by email. A
 project someone may not see answers 404, as if it did not exist, so neither its data nor its existence leaks
 across projects.
+
+A forgotten password is reset through a single-use link emailed to the account (app/mailer.py). Only a SHA-256
+hash of the link's token is stored, the link expires after RESET_MINUTES, and choosing the new password ends
+every older session of the account.
 """
 
 import hashlib
@@ -16,6 +20,7 @@ import hmac
 import logging
 import secrets
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
@@ -29,6 +34,7 @@ from app.db import get_session
 
 COOKIE = "synapse_session"
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
+RESET_PAUSE_SECONDS = 60  # at most one reset email a minute per account
 log = logging.getLogger(__name__)
 _made_secret: bytes | None = None
 
@@ -84,8 +90,19 @@ def read_token(token: str, now: float | None = None) -> int | None:
         return None
 
 
+def issued_at(token: str) -> int:
+    """When a (valid) session token was made, in seconds: its expiry minus the session length."""
+    return int(token.split(".")[1]) - get_settings().session_hours * 3600
+
+
+def _aware(moment: datetime) -> datetime:
+    """SQLite gives back times without their time zone; they are stored in UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 def current_user(request: Request, session: DbSession) -> tables.User:
-    """FastAPI dependency: the signed-in account; 401 without a valid session."""
+    """FastAPI dependency: the signed-in account; 401 without a valid session, or with one started before the
+    password last changed (a reset signs out everywhere else)."""
     token = request.cookies.get(COOKIE)
     user_id = read_token(token) if token else None
     if user_id is None:
@@ -96,6 +113,48 @@ def current_user(request: Request, session: DbSession) -> tables.User:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The platform database is not reachable") from None
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in first")
+    if user.password_changed_at and issued_at(token) < _aware(user.password_changed_at).timestamp():
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in first")
+    return user
+
+
+# ------------------------------------------------------------------ forgotten passwords
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def new_reset(session: Session, user: tables.User) -> str | None:
+    """A single-use reset token for the account, valid for RESET_MINUTES (only its hash is stored). None when one
+    was made in the last RESET_PAUSE_SECONDS, so the form can't be used to flood someone's inbox."""
+    now = datetime.now(UTC)
+    recent = session.scalar(select(tables.PasswordReset).where(
+        tables.PasswordReset.user_id == user.id,
+        tables.PasswordReset.created_at > now - timedelta(seconds=RESET_PAUSE_SECONDS)))
+    if recent is not None:
+        return None
+    token = secrets.token_urlsafe(32)
+    session.add(tables.PasswordReset(token_hash=_token_hash(token), user_id=user.id, created_at=now,
+                                     expires_at=now + timedelta(minutes=get_settings().reset_minutes)))
+    return token
+
+
+def use_reset(session: Session, token: str, password: str) -> tables.User | None:
+    """Set the new password with a reset token; None when the token is unknown, used or expired. Every other link
+    of the account stops working, and its sessions end (password_changed_at)."""
+    now = datetime.now(UTC)
+    reset = session.get(tables.PasswordReset, _token_hash(token))
+    if reset is None or reset.used_at is not None or _aware(reset.expires_at) < now:
+        return None
+    user = session.get(tables.User, reset.user_id)
+    if user is None:
+        return None
+    user.password_hash = hash_password(password)
+    user.password_changed_at = now.replace(microsecond=0)  # whole seconds, like the session tokens
+    for pending in session.scalars(select(tables.PasswordReset).where(tables.PasswordReset.user_id == user.id,
+                                                                      tables.PasswordReset.used_at.is_(None))):
+        pending.used_at = now
     return user
 
 

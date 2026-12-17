@@ -2,11 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { describeError, GatewayError, SIGNED_OUT_EVENT } from "@/shared/api/gateway";
 import { sessionKey, useSession } from "@/shared/auth/api";
+import { ResetPasswordScreen } from "@/shared/auth/ResetPasswordScreen";
 import { SignInScreen } from "@/shared/auth/SignInScreen";
+
+/** Where the emailed reset link points (gateway/app/api/v1/accounts.py). */
+export const RESET_PATH = "/reset-password";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 
@@ -17,6 +22,7 @@ import { Spinner } from "@/shared/ui/spinner";
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
   const queryClient = useQueryClient();
+  const pathname = usePathname();
 
   useEffect(() => {
     const ended = () => {
@@ -26,6 +32,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, ended);
   }, [queryClient]);
 
+  // the emailed reset link works signed in or not
+  if (pathname === RESET_PATH) return <ResetPasswordScreen />;
   if (session.isPending) {
     return (
       <div className="flex min-h-svh items-center justify-center" role="status" aria-label="Checking your session">

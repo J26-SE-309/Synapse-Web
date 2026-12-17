@@ -9,6 +9,8 @@ import { ProjectProvider } from "@/shared/projects/ProjectProvider";
 import { retryUnlessSignedOut } from "@/shared/providers";
 import { accessibilityProblems } from "@/test/axe";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
 const ACCOUNT = { id: 2, email: "ama@example.org", name: "Ama Liyanage", is_admin: false };
 
 /** The gateway: nobody is signed in until the right password (or a new account) arrives. */
@@ -27,6 +29,9 @@ function gateway(down = false) {
         if (body.password !== "correct horse") return json({ detail: "Wrong email or password" }, 401);
         signedIn = true;
         return json(ACCOUNT);
+      }
+      if (url.endsWith("/auth/forgot")) {
+        return json({ detail: "If an account uses that email, a link to reset its password is on its way." }, 202);
       }
       if (url.endsWith("/auth/register")) {
         signedIn = true;
@@ -112,6 +117,26 @@ describe("signing in (NFR5)", () => {
     expect(retryUnlessSignedOut(0, new GatewayError(401, "Sign in first"))).toBe(false);
     expect(retryUnlessSignedOut(0, new GatewayError(503, "The service is not reachable"))).toBe(true);
     expect(retryUnlessSignedOut(3, new TypeError("Failed to fetch"))).toBe(false);
+  });
+
+  it("emails a reset link for a forgotten password, saying the same whether or not the account exists", async () => {
+    const requests = gateway();
+    const { container } = renderGate();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Forgot password?" }));
+    expect(screen.getByRole("heading", { name: "Reset your password" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+    expect(await screen.findByText("Enter an email address, such as name@example.org.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Email"), "ama@example.org");
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Check your email");
+    const asked = requests.find((request) => request.url.endsWith("/auth/forgot"));
+    expect(JSON.parse(asked!.init!.body as string)).toEqual({ email: "ama@example.org" });
+    expect(await accessibilityProblems(container)).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByRole("heading", { name: "Sign in to Synapse" })).toBeInTheDocument();
   });
 
   it("says so when the gateway cannot be reached", async () => {

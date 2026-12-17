@@ -1,6 +1,8 @@
 """Sign-in and project access (NFR5): accounts, sessions, and no data across projects."""
 
 import asyncio
+import re
+import time
 
 import httpx2
 import pytest
@@ -8,7 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from app import auth, tables
+from app import auth, mailer, tables
+from app.api.v1 import accounts
 from app.config import get_settings
 from app.http import ServiceKeys
 from app.main import create_app
@@ -135,6 +138,58 @@ def test_any_gateway_process_with_the_same_secret_accepts_a_session(app, monkeyp
     monkeypatch.setattr(get_settings(), "session_secret", None)
     monkeypatch.setattr(auth, "_made_secret", None)
     assert other.get("/api/v1/auth/me").status_code == 401
+
+
+def _emails(monkeypatch) -> list[tuple[str, str, str]]:
+    sent = []
+    monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+    return sent
+
+
+def test_a_forgotten_password_is_reset_once_through_the_emailed_link(app, monkeypatch):
+    sent = _emails(monkeypatch)
+    elsewhere = signed_in(app, "ama@example.org")  # a session on another device
+    stranger = TestClient(app)
+    for email in ("AMA@example.org ", "nobody@example.org"):  # the same answer whether or not the account exists
+        answer = stranger.post("/api/v1/auth/forgot", json={"email": email})
+        assert answer.status_code == 202 and answer.json() == {"detail": accounts.FORGOT_ANSWER}
+    assert [(to, subject) for to, subject, _ in sent] == [("ama@example.org", "Reset your Synapse password")]
+    token = re.search(r"/reset-password#token=([\w-]+)", sent[0][2]).group(1)  # after '#': never sent to a server
+    stranger.post("/api/v1/auth/forgot", json={"email": "ama@example.org"})
+    assert len(sent) == 1  # at most one email a minute
+
+    assert stranger.post("/api/v1/auth/reset", json={"token": token, "password": "short"}).status_code == 422
+    time.sleep(1)  # sessions are timed in whole seconds: the other one started before the reset
+    reset = stranger.post("/api/v1/auth/reset", json={"token": token, "password": "a new password"})
+    assert reset.status_code == 200 and reset.json()["email"] == "ama@example.org"
+    assert stranger.get("/api/v1/auth/me").status_code == 200  # signed in by the reset
+    assert elsewhere.get("/api/v1/auth/me").status_code == 401  # every older session ended
+    again = stranger.post("/api/v1/auth/reset", json={"token": token, "password": "yet another one"})
+    assert again.status_code == 400 and again.json()["detail"] == accounts.RESET_REFUSED  # once only
+    def login(password: str) -> int:
+        return TestClient(app).post("/api/v1/auth/login", json={"email": "ama@example.org",
+                                                                "password": password}).status_code
+
+    assert login("correct horse") == 401 and login("a new password") == 200
+
+
+def test_a_reset_link_expires_and_a_made_up_one_is_refused(app, monkeypatch):
+    sent = _emails(monkeypatch)
+    monkeypatch.setattr(get_settings(), "reset_minutes", 0)
+    signed_in(app, "lakviru@example.org")
+    stranger = TestClient(app)
+    stranger.post("/api/v1/auth/forgot", json={"email": "lakviru@example.org"})
+    token = re.search(r"#token=([\w-]+)", sent[0][2]).group(1)
+    for attempt in (token, "x" * 43):  # expired, and never issued
+        answer = stranger.post("/api/v1/auth/reset", json={"token": attempt, "password": "a new password"})
+        assert answer.status_code == 400
+
+
+def test_without_smtp_the_reset_email_goes_to_the_log(monkeypatch, caplog):
+    monkeypatch.setattr(get_settings(), "smtp_host", None)
+    with caplog.at_level("WARNING", logger="app.mailer"):
+        assert mailer.send("ama@example.org", "Reset your Synapse password", "the link") is False
+    assert "not sent" in caplog.text and "the link" in caplog.text
 
 
 def test_new_accounts_can_be_closed_after_the_first(app, monkeypatch):
