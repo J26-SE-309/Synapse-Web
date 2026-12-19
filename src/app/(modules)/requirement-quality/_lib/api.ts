@@ -152,8 +152,8 @@ export interface AnalyzeRequirementInput {
 /**
  * Analyze a requirement using the existing API Gateway.
  *
- * Supports quality checking, unclear references,
- * and comparison with modified wording.
+ * Supports requirement quality, unclear references,
+ * and the existing analysis functionality.
  */
 export function analyzeRequirement(
   input: AnalyzeRequirementInput,
@@ -222,5 +222,52 @@ export async function regenerateRequirement(
     throw new Error(message);
   }
 
- return (await response.json()) as RequirementRegenerationOutput;
+  return (await response.json()) as RequirementRegenerationOutput;
+}
+
+/* ============================================================
+   GEMINI REGENERATION MEANING COMPARISON
+   ============================================================ */
+
+export type RegenerationComparisonDecision =
+  | "meaning_preserved"
+  | "meaning_changed"
+  | "needs_review";
+
+export interface RegenerationComparisonInput {
+  original_text: string;
+  regenerated_text: string;
+}
+
+export interface RegenerationComparisonOutput {
+  decision: RegenerationComparisonDecision;
+  meaning_preserved: boolean | null;
+
+  explanation: string;
+
+  changed_meaning: string[];
+
+  added_constraints: string[];
+
+  removed_information: string[];
+
+  recommendation: string;
+}
+
+/**
+ * Compare the original requirement with the Gemini-regenerated
+ * requirement to determine whether the intended meaning is preserved.
+ *
+ * This comparison uses Gemini, not the Task 3 SBERT stability model.
+ */
+export function compareRegeneratedRequirement(
+  input: RegenerationComparisonInput,
+): Promise<RegenerationComparisonOutput> {
+  return gatewayFetch<RegenerationComparisonOutput>(
+    "api/v1/requirement-quality/compare-regeneration",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
 }
