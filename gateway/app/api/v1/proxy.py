@@ -12,7 +12,7 @@ X-Service-Key it sends stay here; the gateway adds the component's own key (app.
 import json
 import re
 from typing import Annotated
-from urllib.parse import unquote
+from urllib.parse import parse_qsl, unquote
 
 import httpx2
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -49,9 +49,10 @@ def _response_header_allowed(name: str) -> bool:
     return name not in _HOP_BY_HOP and name != "content-encoding" and not name.startswith("access-control-")
 
 
-def _named_projects(path: str, body: bytes) -> set[str]:
-    """The projects a request names: in its path, or as project_id in its JSON body (an object or a list of them)."""
+def _named_projects(path: str, body: bytes, query: str = "") -> set[str]:
+    """The projects a request names in its path, query, or JSON body."""
     named = {unquote(found) for found in _PROJECT_IN_PATH.findall(path)}
+    named.update(value for key, value in parse_qsl(query) if key == "project_id")
     try:
         payload = json.loads(body) if body else None
     except ValueError:
@@ -60,6 +61,25 @@ def _named_projects(path: str, body: bytes) -> set[str]:
         if isinstance(item, dict) and isinstance(item.get("project_id"), str):
             named.add(item["project_id"])
     return named
+
+
+def _visible_project_items(content: bytes, visible: set[str]) -> bytes:
+    """Limit an unscoped project list to the caller's memberships."""
+    try:
+        payload = json.loads(content)
+    except (UnicodeDecodeError, ValueError):
+        return content
+    if not isinstance(payload, list):
+        return content
+    return json.dumps(
+        [
+            item
+            for item in payload
+            if isinstance(item, dict)
+            and isinstance(item.get("project_id"), str)
+            and item["project_id"] in visible
+        ]
+    ).encode("utf-8")
 
 
 def _answer_project(upstream: httpx2.Response) -> str | None:
@@ -89,7 +109,7 @@ async def proxy(
 
     body = await request.body()
     visible = await run_in_threadpool(auth.visible_projects, session, user)
-    for project_id in sorted(_named_projects(path, body)):
+    for project_id in sorted(_named_projects(path, body, request.url.query)):
         if visible is not None and project_id not in visible:
             raise auth.not_found(project_id)
 
@@ -102,6 +122,11 @@ async def proxy(
             params=list(request.query_params.multi_items()),
             content=body,
             headers=headers,
+            timeout=(
+                get_settings().ai_inference_timeout_seconds
+                if component == "story-refinement" and path.startswith("ai/")
+                else get_settings().service_timeout_seconds
+            ),
         )
     except httpx2.HTTPError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"The {component} service is not reachable") from None
@@ -109,8 +134,17 @@ async def proxy(
     answered = _answer_project(upstream)
     if visible is not None and answered is not None and answered not in visible:
         raise auth.not_found(answered)
+    content = upstream.content
+    if (
+        visible is not None
+        and component == "story-refinement"
+        and path in {"requirements", "requirements/projects"}
+        and request.method == "GET"
+        and upstream.is_success
+    ):
+        content = _visible_project_items(content, visible)
     return Response(
-        content=upstream.content,
+        content=content,
         status_code=upstream.status_code,
         headers={name: value for name, value in upstream.headers.items() if _response_header_allowed(name)},
     )

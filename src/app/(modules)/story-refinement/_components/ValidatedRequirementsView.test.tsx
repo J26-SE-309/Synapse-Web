@@ -63,7 +63,7 @@ describe("ValidatedRequirementsView", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Select 00000000-0000-0000-0000-000000000104/ }));
     fireEvent.click(screen.getByRole("button", { name: "Generate User Stories" }));
     expect(mockPush).toHaveBeenCalledWith(
-      "/story-refinement/candidates?requirementId=00000000-0000-0000-0000-000000000104",
+      "/story-refinement/ai-workflow?requirementId=00000000-0000-0000-0000-000000000104",
     );
 
     fireEvent.change(screen.getByLabelText("Validation status"), { target: { value: "draft" } });

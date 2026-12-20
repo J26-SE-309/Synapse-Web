@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
-import { AcceptanceCriteriaGeneratorView } from "../_components/AcceptanceCriteriaGeneratorView";
+import { SERModelWorkflow } from "../_components/SERModelWorkflow";
 
 export const metadata: Metadata = { title: "Acceptance Criteria Generator · Story Refinement" };
 
 export default async function AcceptanceCriteriaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requirementId?: string | string[]; candidateId?: string | string[]; resumeId?: string | string[] }>;
+  searchParams: Promise<{ requirementId?: string | string[] }>;
 }) {
-  const { requirementId, candidateId, resumeId } = await searchParams;
-  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || undefined;
-  return <AcceptanceCriteriaGeneratorView initialRequirementId={first(requirementId)} initialCandidateId={first(candidateId)} initialResumeId={first(resumeId)} />;
+  const { requirementId } = await searchParams;
+  const initialRequirementId = Array.isArray(requirementId) ? requirementId[0] : requirementId;
+  return <SERModelWorkflow initialRequirementId={initialRequirementId} />;
 }

@@ -16,6 +16,7 @@ describe("navigation", () => {
     expect(refinement?.pages.map((page) => page.href)).toEqual([
       "/story-refinement",
       "/story-refinement/requirements",
+      "/story-refinement/ai-workflow",
       "/story-refinement/refine",
       "/story-refinement/candidates",
       "/story-refinement/evaluation",

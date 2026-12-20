@@ -365,7 +365,7 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
             <Button
               type="button"
               disabled={selectedRequirement?.validation_status !== "validated"}
-              onClick={() => router.push(`/story-refinement/candidates?requirementId=${encodeURIComponent(effectiveRequirementId)}`)}
+              onClick={() => router.push(`/story-refinement/ai-workflow?requirementId=${encodeURIComponent(effectiveRequirementId)}`)}
             >
               <SparklesIcon aria-hidden /> Generate User Stories
             </Button>
