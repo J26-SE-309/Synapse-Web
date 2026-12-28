@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { EFFORT_PAGES } from "@/app/(modules)/effort-estimation/_nav";
+import { STORY_REFINEMENT_PAGES } from "@/app/(modules)/story-refinement/_nav";
 import { MODULES, type ModuleSlug } from "@/shared/modules";
 
 export interface NavPage {
@@ -40,6 +41,7 @@ const ICONS: Record<ModuleSlug, LucideIcon> = {
  */
 const PAGES: Partial<Record<ModuleSlug, NavPage[]>> = {
   "effort-estimation": EFFORT_PAGES,
+  "story-refinement": STORY_REFINEMENT_PAGES,
 };
 
 export const OVERVIEW: NavPage = { href: "/", title: "Overview", icon: LayoutDashboardIcon };

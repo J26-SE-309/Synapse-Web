@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     effort_estimation_url: str = "http://localhost:8004"
 
     service_timeout_seconds: float = 30.0
+    ai_inference_timeout_seconds: float = 190.0
     health_timeout_seconds: float = 2.0
 
     # Sign-in (NFR5, app/auth.py). SESSION_SECRET signs the session cookies (gateway/.env, never committed); without

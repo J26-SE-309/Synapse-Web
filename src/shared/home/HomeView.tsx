@@ -9,11 +9,14 @@ import {
   HourglassIcon,
   LayersIcon,
   ListTodoIcon,
+  RotateCwIcon,
   SparklesIcon,
+  TriangleAlertIcon,
   TrendingUpIcon,
 } from "lucide-react";
 import Link from "next/link";
 
+import { describeError } from "@/shared/api/gateway";
 import { useSprints, useStories } from "@/shared/backlog/api";
 import { formatDate, formatPoints } from "@/shared/backlog/badges";
 import { daysLeft } from "@/shared/backlog/planning";
@@ -31,6 +34,7 @@ import type { Project } from "@/shared/projects/api";
 import { useProject } from "@/shared/projects/ProjectProvider";
 import { ProjectSwitcher } from "@/shared/projects/ProjectSwitcher";
 import { Button } from "@/shared/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Progress } from "@/shared/ui/progress";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -121,7 +125,28 @@ function ProjectSnapshot({ project }: { project: Project }) {
       </div>
     );
   }
-  if (stories.isError || sprints.isError) return null;
+  if (stories.isError || sprints.isError) {
+    return (
+      <Alert>
+        <TriangleAlertIcon aria-hidden />
+        <AlertTitle>Project summary could not be loaded</AlertTitle>
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+          <span>{describeError(stories.error ?? sprints.error)} Your stories and sprints have not been changed.</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (stories.isError) void stories.refetch();
+              if (sprints.isError) void sprints.refetch();
+            }}
+          >
+            <RotateCwIcon aria-hidden /> Try again
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   const all = stories.data;
   const list = sprints.data;
@@ -269,6 +294,20 @@ export function HomeView() {
           <ProjectSnapshot key={project.id} project={project} />
         ) : projects.isPending ? (
           <Skeleton className="h-40 rounded-2xl" />
+        ) : projects.isError ? (
+          <Alert>
+            <TriangleAlertIcon aria-hidden />
+            <AlertTitle>Projects could not be loaded</AlertTitle>
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                {describeError(projects.error)}
+                {projects.data?.length ? " Your last loaded projects are still available." : " Try again before creating or selecting a project."}
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={() => void projects.refetch()}>
+                <RotateCwIcon aria-hidden /> Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : (
           <EmptyState
             illustration={ProjectIllustration}
