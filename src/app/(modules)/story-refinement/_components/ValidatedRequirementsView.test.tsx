@@ -3,9 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ValidatedRequirementsView } from "./ValidatedRequirementsView";
 
-const mockPush = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
-
 const mockGatewayFetch = vi.fn();
 vi.mock("@/shared/api/gateway", () => ({
   describeError: (error: unknown) => error instanceof Error ? error.message : "Request failed",
@@ -25,18 +22,20 @@ const requirementRows = [
   created_at: `2026-09-${String(28 - index).padStart(2, "0")}T00:00:00Z`,
   updated_at: `2026-09-${String(28 - index).padStart(2, "0")}T00:00:00Z`,
 }));
-const projectRows = [{ project_id: projectId, project_name: "Tutoring" }];
-
+const qualityAnalyses = requirementRows
+  .filter((requirement) => requirement.validation_status === "validated")
+  .map((requirement) => ({
+    requirement_id: requirement.requirement_id,
+    quality: { score: 0.82, label: "good", issues: [] },
+  }));
 describe("ValidatedRequirementsView", () => {
   beforeEach(() => {
-    mockPush.mockClear();
-    mockGatewayFetch.mockReset().mockImplementation((path: string) => {
-      if (path === "api/v1/story-refinement/requirements/projects") return Promise.resolve(projectRows);
-      return Promise.resolve(requirementRows);
-    });
+    mockGatewayFetch.mockReset().mockImplementation((path: string) => (
+      Promise.resolve(path.includes("requirement-quality") ? qualityAnalyses : requirementRows)
+    ));
   });
 
-  it("loads requirements and projects from the existing database API and searches fields", async () => {
+  it("loads requirements from the existing database API, searches fields, and links to the add page", async () => {
     render(<ValidatedRequirementsView />);
 
     expect(await screen.findByText("Requirement 104")).toBeInTheDocument();
@@ -44,9 +43,25 @@ describe("ValidatedRequirementsView", () => {
       "api/v1/story-refinement/requirements",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+    expect(await screen.findAllByText("82%")).not.toHaveLength(0);
     expect(mockGatewayFetch).toHaveBeenCalledWith(
-      "api/v1/story-refinement/requirements/projects",
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      "api/v1/requirement-quality/analyze/batch",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify(requirementRows
+          .filter((requirement) => requirement.validation_status === "validated")
+          .map((requirement) => ({
+            requirement_id: requirement.requirement_id,
+            project_id: requirement.project_id,
+            text: requirement.description,
+          }))),
+        signal: expect.any(AbortSignal),
+      }),
+    );
+    expect(screen.queryByRole("heading", { name: "Add a requirement" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a requirement" })).toHaveAttribute(
+      "href",
+      "/story-refinement/requirements/new",
     );
 
     fireEvent.change(screen.getByLabelText("Search requirements"), { target: { value: "00000000-0000-0000-0000-000000000129" } });
@@ -55,46 +70,29 @@ describe("ValidatedRequirementsView", () => {
     expect(screen.getByText("Showing 1–1 of 1 requirements")).toBeInTheDocument();
   });
 
-  it("paginates database records and only starts generation for validated requirements", async () => {
+  it("paginates database records and opens validated requirements directly in the workflow", async () => {
     render(<ValidatedRequirementsView />);
 
     expect(await screen.findByText("Requirement 104")).toBeInTheDocument();
     expect(screen.getByText("Showing 1–5 of 8 requirements")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: /Select 00000000-0000-0000-0000-000000000104/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Generate User Stories" }));
-    expect(mockPush).toHaveBeenCalledWith(
+    expect(screen.getByRole("link", { name: "Open workflow for Requirement 104" })).toHaveAttribute(
+      "href",
       "/story-refinement/ai-workflow?requirementId=00000000-0000-0000-0000-000000000104",
     );
 
     fireEvent.change(screen.getByLabelText("Validation status"), { target: { value: "draft" } });
     expect(screen.getByText("Requirement 117")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Generate User Stories" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Select 00000000-0000-0000-0000-000000000117/ })).toBeInTheDocument();
     expect(screen.getByText("Showing 1–1 of 1 requirements")).toBeInTheDocument();
   });
 
-  it("creates a draft, updates it, then validates it through the API", async () => {
-    const created = {
-      requirement_id: "00000000-0000-0000-0000-000000000199",
-      project_id: projectId,
-      title: "New requirement",
-      description: "A student can book a session.",
-      priority: "high" as const,
-      validation_status: "draft" as const,
-      created_at: "2026-10-01T00:00:00Z",
-      updated_at: "2026-10-01T00:00:00Z",
-    };
+  it("updates and validates selected draft requirements", async () => {
     mockGatewayFetch.mockImplementation((path: string, init?: RequestInit) => {
-      if (path === "api/v1/story-refinement/requirements/projects") return Promise.resolve(projectRows);
-      if (path === "api/v1/story-refinement/requirements" && init?.method === "POST") {
-        return Promise.resolve(created);
+      if (path.endsWith("/00000000-0000-0000-0000-000000000117") && init?.method === "PATCH") {
+        return Promise.resolve({ ...requirementRows[1], title: "Edited requirement" });
       }
-      if (path.endsWith(`/${created.requirement_id}`) && init?.method === "PATCH") {
-        const updated = { ...created, title: "Edited requirement" };
-        return Promise.resolve(updated);
-      }
-      if (path.endsWith(`/${created.requirement_id}/validation`)) {
-        const updated = { ...created, title: "Edited requirement", validation_status: "validated" as const };
-        return Promise.resolve(updated);
+      if (path.endsWith("/00000000-0000-0000-0000-000000000117/validation")) {
+        return Promise.resolve({ ...requirementRows[1], title: "Edited requirement", validation_status: "validated" });
       }
       return Promise.resolve(requirementRows);
     });
@@ -102,14 +100,6 @@ describe("ValidatedRequirementsView", () => {
     render(<ValidatedRequirementsView />);
     await screen.findByText("Requirement 104");
 
-    fireEvent.change(screen.getByLabelText("Title", { selector: "input" }), { target: { value: created.title } });
-    fireEvent.change(screen.getByLabelText("Description"), { target: { value: created.description } });
-    fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
-
-    await waitFor(() => expect(mockGatewayFetch).toHaveBeenCalledWith(
-      "api/v1/story-refinement/requirements",
-      expect.objectContaining({ method: "POST" }),
-    ));
     fireEvent.change(screen.getByLabelText("Validation status"), { target: { value: "draft" } });
     fireEvent.click(screen.getByRole("radio", { name: /Select 00000000-0000-0000-0000-000000000117/ }));
     fireEvent.change(screen.getByLabelText("Title", { selector: "#edit-requirement-title" }), {

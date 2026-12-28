@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 
-import { ReviewApprovalView } from "../_components/ReviewApprovalView";
+import { DeveloperWorkflowView } from "../_components/DeveloperWorkflowView";
 
 export const metadata: Metadata = { title: "Review & Approval · Story Refinement" };
 
 export default async function ReviewApprovalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requirementId?: string | string[]; candidateId?: string | string[]; resumeId?: string | string[] }>;
+  searchParams: Promise<{ requirementId?: string | string[]; candidateId?: string | string[] }>;
 }) {
-  const { requirementId, candidateId, resumeId } = await searchParams;
+  const { requirementId, candidateId } = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || undefined;
-  return <ReviewApprovalView initialRequirementId={first(requirementId)} initialCandidateId={first(candidateId)} initialResumeId={first(resumeId)} />;
+  return (
+    <DeveloperWorkflowView
+      initialRequirementId={first(requirementId)}
+      initialCandidateId={first(candidateId)}
+      initialStep={9}
+    />
+  );
 }

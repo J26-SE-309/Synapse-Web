@@ -1,0 +1,3655 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Synapse Story Refinement API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/requirements": {
+      "get": {
+        "summary": "List validated requirements",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequirementResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "validation_status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "const": "validated"
+          }
+        }
+      ]
+    },
+    "/api/v1/requirements/{requirement_id}": {
+      "get": {
+        "summary": "Get a validated requirement",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "requirement_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/projects/{project_id}/ai/context-documents": {
+      "get": {
+        "summary": "List available project context documents",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextDocumentsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/ai/requirements/{requirement_id}/history": {
+      "get": {
+        "summary": "Get saved refinement history",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementHistoryResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "requirement_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "project_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/actors/generate": {
+      "post": {
+        "summary": "Generate actor suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActorGenerationResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActorGenerationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/generate-context": {
+      "post": {
+        "summary": "Generate structured context",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateContextResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateContextRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/confirm-context": {
+      "post": {
+        "summary": "Confirm developer-edited context",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmContextResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmContextRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates/generate": {
+      "post": {
+        "summary": "Generate exactly three story candidates",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateUserStoriesResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateUserStoriesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/select-story": {
+      "post": {
+        "summary": "Select a story candidate",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectStoryResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectStoryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates/evaluate": {
+      "post": {
+        "summary": "Evaluate and rank candidates",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateCandidatesResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateCandidatesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates/{candidate_id}/generate-criteria": {
+      "post": {
+        "summary": "Generate acceptance criteria for a candidate",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateAcceptanceCriteriaResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateAcceptanceCriteriaRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/candidates/detect-assumptions": {
+      "post": {
+        "summary": "Detect assumption and requirement warnings",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectAssumptionsResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectAssumptionsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates/{candidate_id}/edit-story": {
+      "post": {
+        "summary": "Save a user-story revision",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditStoryRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/candidates/{candidate_id}/regenerate-story": {
+      "post": {
+        "summary": "Regenerate a user story",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateStoryRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/candidates/{candidate_id}/edit-criteria": {
+      "post": {
+        "summary": "Save acceptance-criteria edits",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditAcceptanceCriteriaRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/candidates/{candidate_id}/regenerate-criteria": {
+      "post": {
+        "summary": "Regenerate acceptance criteria",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateAcceptanceCriteriaRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "candidate_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/api/v1/ai/approve-acceptance-criteria": {
+      "post": {
+        "summary": "Approve a candidate and save the result",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveAcceptanceCriteriaResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveAcceptanceCriteriaRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/reject-candidate": {
+      "post": {
+        "summary": "Reject a candidate and record the decision",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectCandidateResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectCandidateRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RequirementResponse": {
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "string"
+          },
+          "validation_status": {
+            "enum": [
+              "draft",
+              "validated",
+              "rejected"
+            ],
+            "title": "Validation Status",
+            "type": "string"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "title",
+          "description",
+          "priority",
+          "validation_status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RequirementResponse",
+        "type": "object"
+      },
+      "ActorGenerationRequest": {
+        "properties": {
+          "requirement": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement"
+          },
+          "requirement_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement Text"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Id"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          },
+          "available_project_information": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Available Project Information",
+            "type": "array"
+          },
+          "custom_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Custom Actor"
+          }
+        },
+        "title": "ActorGenerationRequest",
+        "type": "object"
+      },
+      "ActorGenerationResponse_ActorSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "actor_type": {
+            "enum": [
+              "direct_user",
+              "indirect_stakeholder"
+            ],
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "explanation": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Evidence",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "actor_type",
+          "explanation"
+        ],
+        "title": "ActorSuggestion",
+        "type": "object"
+      },
+      "ActorGenerationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Id"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          },
+          "custom_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Custom Actor"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/ActorGenerationResponse_ActorSuggestion"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "title": "ActorGenerationResponse",
+        "type": "object"
+      },
+      "ProjectContext": {
+        "additionalProperties": false,
+        "description": "Generated context that still requires human review and confirmation.",
+        "properties": {
+          "actor": {
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "feature": {
+            "minLength": 1,
+            "title": "Feature",
+            "type": "string"
+          },
+          "business_goal": {
+            "minLength": 1,
+            "title": "Business Goal",
+            "type": "string"
+          },
+          "existing_system_context": {
+            "minLength": 1,
+            "title": "Existing System Context",
+            "type": "string"
+          },
+          "additional_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Additional Constraints",
+            "type": "array"
+          },
+          "known_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known Facts",
+            "type": "array"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor",
+          "feature",
+          "business_goal",
+          "existing_system_context"
+        ],
+        "title": "ProjectContext",
+        "type": "object"
+      },
+      "ProjectContextGenerateRequest": {
+        "description": "Request for reviewable, AI-assisted project-context generation.",
+        "properties": {
+          "requirement": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement"
+          },
+          "requirement_text": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement Text"
+          },
+          "actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Id"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement Id"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          },
+          "available_project_information": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Available Project Information",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor"
+        ],
+        "title": "ProjectContextGenerateRequest",
+        "type": "object"
+      },
+      "ContextDocumentsResponse_ProjectContextDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "content": {
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "source_reference": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Reference"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ProjectContextDocument",
+        "type": "object"
+      },
+      "ContextDocumentsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ContextDocumentsResponse_ProjectContextDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project_id",
+          "documents"
+        ],
+        "title": "ContextDocumentsResponse",
+        "type": "object"
+      },
+      "RequirementHistoryResponse_SavedAcceptanceCriterion": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "format": "uuid",
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "title": "Then",
+            "type": "string"
+          },
+          "criterion_order": {
+            "title": "Criterion Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then",
+          "criterion_order"
+        ],
+        "title": "SavedAcceptanceCriterion",
+        "type": "object"
+      },
+      "RequirementHistoryResponse_SavedContextVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "context_id",
+          "title",
+          "content",
+          "source_type",
+          "created_at"
+        ],
+        "title": "SavedContextVersion",
+        "type": "object"
+      },
+      "RequirementHistoryResponse_SavedGenerationRun": {
+        "additionalProperties": false,
+        "properties": {
+          "generation_run_id": {
+            "format": "uuid",
+            "title": "Generation Run Id",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "generation_parameters": {
+            "additionalProperties": true,
+            "title": "Generation Parameters",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error Message"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementHistoryResponse_SavedStoryCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generation_run_id",
+          "model_name",
+          "model_version",
+          "prompt_version",
+          "status",
+          "created_at"
+        ],
+        "title": "SavedGenerationRun",
+        "type": "object"
+      },
+      "RequirementHistoryResponse_SavedRefinementSession": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "project_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Context"
+          },
+          "selected_actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Actor"
+          },
+          "context_confirmation_status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "title": "Context Confirmation Status",
+            "type": "string"
+          },
+          "context_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context Confirmed At"
+          },
+          "ai_context_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ai Context Id"
+          },
+          "confirmed_context_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Confirmed Context Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "contexts": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementHistoryResponse_SavedContextVersion"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
+          "generations": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementHistoryResponse_SavedGenerationRun"
+            },
+            "title": "Generations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SavedRefinementSession",
+        "type": "object"
+      },
+      "RequirementHistoryResponse_SavedStoryCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_number": {
+            "title": "Candidate Number",
+            "type": "integer"
+          },
+          "user_story": {
+            "title": "User Story",
+            "type": "string"
+          },
+          "candidate_rank": {
+            "title": "Candidate Rank",
+            "type": "integer"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "candidate_status": {
+            "title": "Candidate Status",
+            "type": "string"
+          },
+          "focus": {
+            "default": "",
+            "title": "Focus",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementHistoryResponse_SavedAcceptanceCriterion"
+            },
+            "title": "Acceptance Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "candidate_number",
+          "user_story",
+          "candidate_rank",
+          "selected",
+          "candidate_status"
+        ],
+        "title": "SavedStoryCandidate",
+        "type": "object"
+      },
+      "RequirementHistoryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementHistoryResponse_SavedRefinementSession"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id"
+        ],
+        "title": "RequirementHistoryResponse",
+        "type": "object"
+      },
+      "GenerateContextRequest_ProjectContextDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "content": {
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "source_reference": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Reference"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ProjectContextDocument",
+        "type": "object"
+      },
+      "GenerateContextRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Requirement",
+            "type": "string"
+          },
+          "project_documents": {
+            "items": {
+              "$ref": "#/components/schemas/GenerateContextRequest_ProjectContextDocument"
+            },
+            "maxItems": 100,
+            "title": "Project Documents",
+            "type": "array"
+          },
+          "selected_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Actor"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "requirement"
+        ],
+        "title": "GenerateContextRequest",
+        "type": "object"
+      },
+      "GenerateContextResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "generated_context": {
+            "minLength": 1,
+            "title": "Generated Context",
+            "type": "string"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "generated_context",
+          "status"
+        ],
+        "title": "GenerateContextResponse",
+        "type": "object"
+      },
+      "ConfirmContextRequest_ProjectContext": {
+        "additionalProperties": false,
+        "description": "Generated context that still requires human review and confirmation.",
+        "properties": {
+          "actor": {
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "feature": {
+            "minLength": 1,
+            "title": "Feature",
+            "type": "string"
+          },
+          "business_goal": {
+            "minLength": 1,
+            "title": "Business Goal",
+            "type": "string"
+          },
+          "existing_system_context": {
+            "minLength": 1,
+            "title": "Existing System Context",
+            "type": "string"
+          },
+          "additional_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Additional Constraints",
+            "type": "array"
+          },
+          "known_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known Facts",
+            "type": "array"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor",
+          "feature",
+          "business_goal",
+          "existing_system_context"
+        ],
+        "title": "ProjectContext",
+        "type": "object"
+      },
+      "ConfirmContextRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "structured_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmContextRequest_ProjectContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "confirmed_context",
+          "selected_actor"
+        ],
+        "title": "ConfirmContextRequest",
+        "type": "object"
+      },
+      "ConfirmContextResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "status": {
+            "const": "confirmed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "confirmed_context",
+          "selected_actor",
+          "confirmed_at",
+          "status"
+        ],
+        "title": "ConfirmContextResponse",
+        "type": "object"
+      },
+      "GenerateUserStoriesRequest_PreviousCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_number": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Candidate Number",
+            "type": "integer"
+          },
+          "user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "focus": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Focus",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidate_number",
+          "user_story",
+          "focus"
+        ],
+        "title": "PreviousCandidate",
+        "type": "object"
+      },
+      "GenerateUserStoriesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Requirement",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "previous_candidates": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GenerateUserStoriesRequest_PreviousCandidate"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Previous Candidates"
+          },
+          "selected_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Actor"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "requirement",
+          "confirmed_context"
+        ],
+        "title": "GenerateUserStoriesRequest",
+        "type": "object"
+      },
+      "GenerateUserStoriesResponse_StoryCandidateOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_number": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Candidate Number",
+            "type": "integer"
+          },
+          "user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "focus": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Focus",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "story_id": {
+            "title": "Story Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_number",
+          "user_story",
+          "focus",
+          "candidate_id",
+          "story_id"
+        ],
+        "title": "StoryCandidateOutput",
+        "type": "object"
+      },
+      "GenerateUserStoriesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "generation_run_id": {
+            "format": "uuid",
+            "title": "Generation Run Id",
+            "type": "string"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/GenerateUserStoriesResponse_StoryCandidateOutput"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Candidates",
+            "type": "array"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "generation_run_id",
+          "candidates",
+          "status"
+        ],
+        "title": "GenerateUserStoriesResponse",
+        "type": "object"
+      },
+      "SelectStoryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Selected User Story",
+            "type": "string"
+          },
+          "focus": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Focus",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "confirmed_context",
+          "selected_user_story",
+          "focus"
+        ],
+        "title": "SelectStoryRequest",
+        "type": "object"
+      },
+      "SelectStoryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "story_id": {
+            "title": "Story Id",
+            "type": "string"
+          },
+          "candidate_number": {
+            "title": "Candidate Number",
+            "type": "integer"
+          },
+          "user_story": {
+            "title": "User Story",
+            "type": "string"
+          },
+          "focus": {
+            "title": "Focus",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          },
+          "selected": {
+            "const": true,
+            "title": "Selected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "candidate_id",
+          "story_id",
+          "candidate_number",
+          "user_story",
+          "focus",
+          "selected"
+        ],
+        "title": "SelectStoryResponse",
+        "type": "object"
+      },
+      "EvaluateCandidatesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "candidate_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Candidate Ids",
+            "type": "array"
+          },
+          "selected_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Actor"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "confirmed_context",
+          "candidate_ids"
+        ],
+        "title": "EvaluateCandidatesRequest",
+        "type": "object"
+      },
+      "EvaluateCandidatesResponse_CandidateEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_number": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Candidate Number",
+            "type": "integer"
+          },
+          "user_story": {
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/EvaluateCandidatesResponse_RuleEvaluationResult"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/EvaluateCandidatesResponse_LLMEvaluationResult"
+          },
+          "combined_scores": {
+            "$ref": "#/components/schemas/EvaluateCandidatesResponse_EvaluationDimensionScores"
+          },
+          "combined_score": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Combined Score",
+            "type": "number"
+          },
+          "rank": {
+            "minimum": 1,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "ranking_rationale": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Ranking Rationale",
+            "type": "string"
+          },
+          "selected": {
+            "default": false,
+            "title": "Selected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "candidate_number",
+          "user_story",
+          "rule",
+          "llm",
+          "combined_scores",
+          "combined_score",
+          "rank",
+          "ranking_rationale"
+        ],
+        "title": "CandidateEvaluation",
+        "type": "object"
+      },
+      "EvaluateCandidatesResponse_EvaluationDimensionScores": {
+        "additionalProperties": false,
+        "properties": {
+          "invest": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Invest",
+            "type": "number"
+          },
+          "completeness": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Completeness",
+            "type": "number"
+          },
+          "clarity": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Clarity",
+            "type": "number"
+          },
+          "testability": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Testability",
+            "type": "number"
+          },
+          "requirement_consistency": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Requirement Consistency",
+            "type": "number"
+          },
+          "context_relevance": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Context Relevance",
+            "type": "number"
+          }
+        },
+        "required": [
+          "invest",
+          "completeness",
+          "clarity",
+          "testability",
+          "requirement_consistency",
+          "context_relevance"
+        ],
+        "title": "EvaluationDimensionScores",
+        "type": "object"
+      },
+      "EvaluateCandidatesResponse_LLMEvaluationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/EvaluateCandidatesResponse_EvaluationDimensionScores"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Strengths",
+            "type": "array"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Weaknesses",
+            "type": "array"
+          },
+          "explanation": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "scores",
+          "explanation"
+        ],
+        "title": "LLMEvaluationResult",
+        "type": "object"
+      },
+      "EvaluateCandidatesResponse_RuleEvaluationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/EvaluateCandidatesResponse_EvaluationDimensionScores"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Strengths",
+            "type": "array"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Weaknesses",
+            "type": "array"
+          },
+          "explanation": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "scores",
+          "explanation"
+        ],
+        "title": "RuleEvaluationResult",
+        "type": "object"
+      },
+      "EvaluateCandidatesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "evaluations": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluateCandidatesResponse_CandidateEvaluation"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Evaluations",
+            "type": "array"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "evaluations",
+          "status"
+        ],
+        "title": "EvaluateCandidatesResponse",
+        "type": "object"
+      },
+      "GenerateAcceptanceCriteriaRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Requirement",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Selected User Story",
+            "type": "string"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Domain"
+          },
+          "project_domain": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Domain"
+          },
+          "selected_actor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Actor"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "requirement",
+          "confirmed_context",
+          "selected_user_story"
+        ],
+        "title": "GenerateAcceptanceCriteriaRequest",
+        "type": "object"
+      },
+      "GenerateAcceptanceCriteriaResponse_AcceptanceCriterionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "happy_path",
+              "negative",
+              "edge_case",
+              "security_concurrency_error",
+              "failure_exception_handling"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Then",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then"
+        ],
+        "title": "AcceptanceCriterionOutput",
+        "type": "object"
+      },
+      "GenerateAcceptanceCriteriaResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "criteria_version_id": {
+            "format": "uuid",
+            "title": "Criteria Version Id",
+            "type": "string"
+          },
+          "generation_run_id": {
+            "format": "uuid",
+            "title": "Generation Run Id",
+            "type": "string"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/GenerateAcceptanceCriteriaResponse_AcceptanceCriterionOutput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "validation_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Validation Warnings",
+            "type": "array"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "candidate_id",
+          "criteria_version_id",
+          "generation_run_id",
+          "acceptance_criteria",
+          "status"
+        ],
+        "title": "GenerateAcceptanceCriteriaResponse",
+        "type": "object"
+      },
+      "DetectAssumptionsRequest_AcceptanceCriterionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "happy_path",
+              "negative",
+              "edge_case",
+              "security_concurrency_error",
+              "failure_exception_handling"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Then",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then"
+        ],
+        "title": "AcceptanceCriterionOutput",
+        "type": "object"
+      },
+      "DetectAssumptionsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Requirement",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/DetectAssumptionsRequest_AcceptanceCriterionOutput"
+            },
+            "maxItems": 100,
+            "title": "Acceptance Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "requirement",
+          "confirmed_context",
+          "selected_actor",
+          "user_story"
+        ],
+        "title": "DetectAssumptionsRequest",
+        "type": "object"
+      },
+      "DetectAssumptionsResponse_AssumptionWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "unsupported_assumption",
+              "missing_information",
+              "requirement_conflict"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "assumption": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Assumption",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Risk",
+            "type": "string"
+          },
+          "recommendation": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Recommendation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "assumption",
+          "reason",
+          "risk",
+          "recommendation"
+        ],
+        "title": "AssumptionWarning",
+        "type": "object"
+      },
+      "DetectAssumptionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/DetectAssumptionsResponse_AssumptionWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "candidate_id"
+        ],
+        "title": "DetectAssumptionsResponse",
+        "type": "object"
+      },
+      "EditStoryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "feedback": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Feedback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "confirmed_context",
+          "selected_actor",
+          "user_story"
+        ],
+        "title": "EditStoryRequest",
+        "type": "object"
+      },
+      "RegenerateStoryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "User Story",
+            "type": "string"
+          },
+          "feedback": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Feedback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "confirmed_context",
+          "selected_actor",
+          "user_story",
+          "feedback"
+        ],
+        "title": "RegenerateStoryRequest",
+        "type": "object"
+      },
+      "EditAcceptanceCriteriaRequest_AcceptanceCriterionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "happy_path",
+              "negative",
+              "edge_case",
+              "security_concurrency_error",
+              "failure_exception_handling"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Then",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then"
+        ],
+        "title": "AcceptanceCriterionOutput",
+        "type": "object"
+      },
+      "EditAcceptanceCriteriaRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "selected_user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Selected User Story",
+            "type": "string"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/EditAcceptanceCriteriaRequest_AcceptanceCriterionOutput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "feedback": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Feedback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "confirmed_context",
+          "selected_actor",
+          "selected_user_story",
+          "acceptance_criteria"
+        ],
+        "title": "EditAcceptanceCriteriaRequest",
+        "type": "object"
+      },
+      "RegenerateAcceptanceCriteriaRequest_AcceptanceCriterionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "happy_path",
+              "negative",
+              "edge_case",
+              "security_concurrency_error",
+              "failure_exception_handling"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Then",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then"
+        ],
+        "title": "AcceptanceCriterionOutput",
+        "type": "object"
+      },
+      "RegenerateAcceptanceCriteriaRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "context_id": {
+            "format": "uuid",
+            "title": "Context Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confirmed_context": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Confirmed Context",
+            "type": "string"
+          },
+          "selected_actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Selected Actor",
+            "type": "string"
+          },
+          "selected_user_story": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Selected User Story",
+            "type": "string"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/RegenerateAcceptanceCriteriaRequest_AcceptanceCriterionOutput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "feedback": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Feedback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "context_id",
+          "candidate_id",
+          "confirmed_context",
+          "selected_actor",
+          "selected_user_story",
+          "acceptance_criteria",
+          "feedback"
+        ],
+        "title": "RegenerateAcceptanceCriteriaRequest",
+        "type": "object"
+      },
+      "RevisionResponse_AcceptanceCriterionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Criteria Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "happy_path",
+              "negative",
+              "edge_case",
+              "security_concurrency_error",
+              "failure_exception_handling"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "given": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Given",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "When",
+            "type": "string"
+          },
+          "then": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Then",
+            "type": "string"
+          },
+          "unsupported_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Unsupported Assumptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria_id",
+          "category",
+          "given",
+          "when",
+          "then"
+        ],
+        "title": "AcceptanceCriterionOutput",
+        "type": "object"
+      },
+      "RevisionResponse_AssumptionWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "unsupported_assumption",
+              "missing_information",
+              "requirement_conflict"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "assumption": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Assumption",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Risk",
+            "type": "string"
+          },
+          "recommendation": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Recommendation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "assumption",
+          "reason",
+          "risk",
+          "recommendation"
+        ],
+        "title": "AssumptionWarning",
+        "type": "object"
+      },
+      "RevisionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "revision_type": {
+            "enum": [
+              "story_edit",
+              "story_regeneration",
+              "criteria_edit",
+              "criteria_regeneration"
+            ],
+            "title": "Revision Type",
+            "type": "string"
+          },
+          "user_story": {
+            "title": "User Story",
+            "type": "string"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionResponse_AcceptanceCriterionOutput"
+            },
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionResponse_AssumptionWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "candidate_id",
+          "revision_id",
+          "revision_type",
+          "user_story"
+        ],
+        "title": "RevisionResponse",
+        "type": "object"
+      },
+      "ApproveAcceptanceCriteriaRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "criteria_version_id": {
+            "format": "uuid",
+            "title": "Criteria Version Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "criteria_version_id",
+          "reviewer"
+        ],
+        "title": "ApproveAcceptanceCriteriaRequest",
+        "type": "object"
+      },
+      "ApproveAcceptanceCriteriaResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "criteria_version_id": {
+            "format": "uuid",
+            "title": "Criteria Version Id",
+            "type": "string"
+          },
+          "generation_run_id": {
+            "format": "uuid",
+            "title": "Generation Run Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "status": {
+            "const": "approved",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "criteria_version_id",
+          "generation_run_id",
+          "reviewer",
+          "status"
+        ],
+        "title": "ApproveAcceptanceCriteriaResponse",
+        "type": "object"
+      },
+      "RejectCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "criteria_version_id": {
+            "format": "uuid",
+            "title": "Criteria Version Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "criteria_version_id",
+          "reviewer"
+        ],
+        "title": "RejectCandidateRequest",
+        "type": "object"
+      },
+      "RejectCandidateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement_id": {
+            "format": "uuid",
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "criteria_version_id": {
+            "format": "uuid",
+            "title": "Criteria Version Id",
+            "type": "string"
+          },
+          "reviewer": {
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "status": {
+            "const": "rejected",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "project_id",
+          "session_id",
+          "criteria_version_id",
+          "reviewer",
+          "status"
+        ],
+        "title": "RejectCandidateResponse",
+        "type": "object"
+      }
+    }
+  }
+}

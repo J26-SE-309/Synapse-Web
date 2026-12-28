@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
-import { UserStoryCandidatesView } from "../_components/UserStoryCandidatesView";
+import { DeveloperWorkflowView } from "../_components/DeveloperWorkflowView";
 
 export const metadata: Metadata = { title: "User Story Generation · Story Refinement" };
 
 export default async function UserStoryCandidatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requirementId?: string | string[]; resumeId?: string | string[] }>;
+  searchParams: Promise<{ requirementId?: string | string[] }>;
 }) {
-  const { requirementId, resumeId } = await searchParams;
+  const { requirementId } = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || undefined;
-  return <UserStoryCandidatesView initialRequirementId={first(requirementId)} initialResumeId={first(resumeId)} />;
+  return <DeveloperWorkflowView initialRequirementId={first(requirementId)} initialStep={3} />;
 }

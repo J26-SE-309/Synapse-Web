@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "description": "Generated context that still requires human review and confirmation.",
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "feature": {
+      "minLength": 1,
+      "title": "Feature",
+      "type": "string"
+    },
+    "business_goal": {
+      "minLength": 1,
+      "title": "Business Goal",
+      "type": "string"
+    },
+    "existing_system_context": {
+      "minLength": 1,
+      "title": "Existing System Context",
+      "type": "string"
+    },
+    "additional_constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Additional Constraints",
+      "type": "array"
+    },
+    "known_facts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Known Facts",
+      "type": "array"
+    },
+    "missing_information": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Information",
+      "type": "array"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "actor",
+    "feature",
+    "business_goal",
+    "existing_system_context"
+  ],
+  "title": "ProjectContext",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

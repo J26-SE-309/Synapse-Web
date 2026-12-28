@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon, CheckCircle2Icon, SearchIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CheckCircle2Icon, PlusIcon, SearchIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { describeError, gatewayFetch } from "@/shared/api/gateway";
@@ -30,15 +29,24 @@ interface RequirementRecord {
   updated_at: string;
 }
 
-interface RequirementProject {
-  project_id: string;
-  project_name: string;
+interface RequirementQualityAnalysis {
+  requirement_id: string;
+  quality: {
+    score: number;
+    label: string;
+    issues: Array<{ type: string; message: string }>;
+  };
 }
 
 type RequirementLoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "success"; requirements: RequirementRecord[]; projects: RequirementProject[] };
+  | { status: "success"; requirements: RequirementRecord[] };
+
+type QualityLoadState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "success"; scores: Record<string, RequirementQualityAnalysis> };
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -48,9 +56,10 @@ function formatDate(value: string): string {
 }
 
 export function ValidatedRequirementsView({ initialRequirementId }: { initialRequirementId?: string }) {
-  const router = useRouter();
   const [loadState, setLoadState] = useState<RequirementLoadState>({ status: "loading" });
+  const [qualityLoadState, setQualityLoadState] = useState<QualityLoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
+  const [qualityReload, setQualityReload] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -59,11 +68,8 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.all([
-      gatewayFetch<RequirementRecord[]>("api/v1/story-refinement/requirements", { signal: controller.signal }),
-      gatewayFetch<RequirementProject[]>("api/v1/story-refinement/requirements/projects", { signal: controller.signal }),
-    ])
-      .then(([requirements, projects]) => setLoadState({ status: "success", requirements, projects }))
+    void gatewayFetch<RequirementRecord[]>("api/v1/story-refinement/requirements", { signal: controller.signal })
+      .then((requirements) => setLoadState({ status: "success", requirements }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setLoadState({ status: "error", message: describeError(error) });
       });
@@ -71,7 +77,35 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
   }, [reload]);
 
   const requirements = loadState.status === "success" ? loadState.requirements : EMPTY_REQUIREMENTS;
-  const projects = loadState.status === "success" ? loadState.projects : [];
+
+  useEffect(() => {
+    if (loadState.status !== "success") return;
+    const validatedRequirements = loadState.requirements.filter(
+      (requirement) => requirement.validation_status === "validated",
+    );
+    if (!validatedRequirements.length) return;
+
+    const controller = new AbortController();
+    void gatewayFetch<RequirementQualityAnalysis[]>("api/v1/requirement-quality/analyze/batch", {
+      method: "POST",
+      body: JSON.stringify(validatedRequirements.map((requirement) => ({
+        requirement_id: requirement.requirement_id,
+        project_id: requirement.project_id,
+        text: requirement.description,
+      }))),
+      signal: controller.signal,
+    })
+      .then((analyses) => {
+        const scores = Object.fromEntries(analyses.map((analysis) => [analysis.requirement_id, analysis]));
+        setQualityLoadState({ status: "success", scores });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setQualityLoadState({ status: "error", message: describeError(error) });
+        }
+      });
+    return () => controller.abort();
+  }, [loadState, qualityReload]);
 
   const filteredRequirements = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -98,29 +132,6 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
   function updateSearch(value: string) {
     setSearch(value);
     setPage(1);
-  }
-
-  async function createRequirement(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setActionError(null);
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    try {
-      const created = await gatewayFetch<RequirementRecord>("api/v1/story-refinement/requirements", {
-        method: "POST",
-        body: JSON.stringify({
-          project_id: formData.get("project_id"),
-          title: formData.get("title"),
-          description: formData.get("description"),
-          priority: formData.get("priority"),
-        }),
-      });
-      setSelectedRequirementId(created.requirement_id);
-      form.reset();
-      setReload((value) => value + 1);
-    } catch (error) {
-      setActionError(describeError(error));
-    }
   }
 
   async function saveRequirement(event: FormEvent<HTMLFormElement>) {
@@ -183,54 +194,29 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
         </span>
         <span className="text-muted-foreground">
           {loadState.status === "success"
-            ? `${requirements.length} requirement${requirements.length === 1 ? "" : "s"} · synapse_db`
-            : loadState.status === "loading" ? "Loading requirements from synapse_db" : "Database unavailable"}
+            ? `${requirements.filter((requirement) => requirement.validation_status === "validated").length} validated · ${requirements.length} total · Story Refinement database`
+            : loadState.status === "loading" ? "Loading requirements from Story Refinement database" : "Database unavailable"}
         </span>
       </div>
+      {qualityLoadState.status === "error" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning/5 p-3 text-sm text-warning">
+          <p role="status">Requirement quality scores are unavailable: {qualityLoadState.message}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setQualityLoadState({ status: "loading" });
+              setQualityReload((value) => value + 1);
+            }}
+          >
+            Retry quality analysis
+          </Button>
+        </div>
+      ) : null}
 
       <Card>
         <CardContent className="space-y-4 pt-5">
-          <section aria-labelledby="create-requirement-heading" className="space-y-3 rounded-md border p-4">
-            <h2 id="create-requirement-heading" className="text-sm font-semibold">Add a requirement</h2>
-            {projects.length ? (
-              <form className="grid gap-3 md:grid-cols-2" onSubmit={createRequirement}>
-                <div className="space-y-1.5">
-                  <label htmlFor="requirement-project" className="text-xs font-medium">Database project</label>
-                  <select
-                    id="requirement-project"
-                    name="project_id"
-                    required
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    {projects.map((project) => (
-                      <option key={project.project_id} value={project.project_id}>{project.project_name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="requirement-priority" className="text-xs font-medium">Priority</label>
-                  <select id="requirement-priority" name="priority" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="new-requirement-title" className="text-xs font-medium">Title</label>
-                  <Input id="new-requirement-title" name="title" required maxLength={300} />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="new-requirement-description" className="text-xs font-medium">Description</label>
-                  <Textarea id="new-requirement-description" name="description" required />
-                </div>
-                <Button type="submit" className="md:col-span-2">Save as draft</Button>
-              </form>
-            ) : loadState.status === "success" ? (
-              <p className="text-sm text-muted-foreground">No database projects are available for a new requirement.</p>
-            ) : null}
-          </section>
-
           {selectedRequirement?.validation_status === "draft" ? (
             <form key={selectedRequirement.requirement_id} className="space-y-3 rounded-md border p-4" onSubmit={saveRequirement}>
               <h2 className="text-sm font-semibold">Edit selected draft</h2>
@@ -294,26 +280,19 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
             <span className="pb-2 text-xs text-muted-foreground">{filteredRequirements.length} results</span>
           </div>
 
-          <div role="radiogroup" aria-label="Select a requirement" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visibleRequirements.map((requirement) => (
-              <label
-                key={requirement.requirement_id}
-                className={`cursor-pointer rounded-md border p-3 transition-colors hover:bg-muted/30 ${effectiveRequirementId === requirement.requirement_id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : ""}`}
-              >
-                <span className="flex items-start gap-3">
-                  <input
-                    type="radio"
-                    name="selected-requirement"
-                    value={requirement.requirement_id}
-                    checked={effectiveRequirementId === requirement.requirement_id}
-                    onChange={() => setSelectedRequirementId(requirement.requirement_id)}
-                    aria-label={`Select ${requirement.requirement_id}: ${requirement.title}`}
-                    className="mt-1 size-4 accent-primary"
-                  />
-                  <span className="min-w-0 flex-1">
+              requirement.validation_status === "validated" ? (
+                <Link
+                  key={requirement.requirement_id}
+                  href={`/story-refinement/ai-workflow?requirementId=${encodeURIComponent(requirement.requirement_id)}`}
+                  aria-label={`Open workflow for ${requirement.title}`}
+                  className="rounded-md border p-3 transition-colors hover:border-primary hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="block min-w-0">
                     <span className="flex flex-wrap items-start justify-between gap-2">
                       <span className="font-mono text-xs font-semibold">{requirement.requirement_id}</span>
-                      <Badge variant={requirement.validation_status === "validated" ? "secondary" : "outline"}>
+                      <Badge variant="secondary">
                         {requirement.validation_status}
                       </Badge>
                     </span>
@@ -323,13 +302,61 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
                       <span>Priority {requirement.priority}</span>
                       <span>Created {formatDate(requirement.created_at)}</span>
                     </span>
+                    <span className="mt-3 block rounded-md bg-muted/40 p-3">
+                        <span className="flex items-center justify-between gap-2 text-xs font-medium">
+                          <span>Requirement quality</span>
+                          <span className="tabular-nums">
+                            {qualityLoadState.status === "loading"
+                              ? "Analyzing…"
+                              : qualityLoadState.status === "success"
+                                ? qualityLoadState.scores[requirement.requirement_id]
+                                  ? `${Math.round(qualityLoadState.scores[requirement.requirement_id].quality.score * 100)}%`
+                                  : "Not returned"
+                                : "Unavailable"}
+                          </span>
+                        </span>
+                        {qualityLoadState.status === "success" && qualityLoadState.scores[requirement.requirement_id] ? (
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {qualityLoadState.scores[requirement.requirement_id].quality.label.replaceAll("_", " ")}
+                          </span>
+                        ) : null}
+                    </span>
                   </span>
-                </span>
-              </label>
+                </Link>
+              ) : (
+                <label
+                  key={requirement.requirement_id}
+                  className={`cursor-pointer rounded-md border p-3 transition-colors hover:bg-muted/30 ${effectiveRequirementId === requirement.requirement_id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : ""}`}
+                >
+                  <span className="flex items-start gap-3">
+                    <input
+                      type="radio"
+                      name="selected-requirement"
+                      value={requirement.requirement_id}
+                      checked={effectiveRequirementId === requirement.requirement_id}
+                      onChange={() => setSelectedRequirementId(requirement.requirement_id)}
+                      aria-label={`Select ${requirement.requirement_id}: ${requirement.title}`}
+                      className="mt-1 size-4 accent-primary"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold">{requirement.requirement_id}</span>
+                        <Badge variant="outline">{requirement.validation_status}</Badge>
+                      </span>
+                      <span className="mt-1 block text-sm font-medium">{requirement.title}</span>
+                      <span className="mt-1 block line-clamp-3 text-xs leading-relaxed text-muted-foreground">{requirement.description}</span>
+                      <span className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span>Priority {requirement.priority}</span>
+                        <span>Created {formatDate(requirement.created_at)}</span>
+                      </span>
+                    </span>
+                  </span>
+                </label>
+              )
             ))}
             {loadState.status === "loading" ? (
               <p className="col-span-full px-4 py-12 text-center text-sm text-muted-foreground" aria-live="polite">
-                Loading requirements from synapse_db…
+                Loading requirements from Story Refinement database…
               </p>
             ) : null}
             {loadState.status === "error" ? (
@@ -361,17 +388,15 @@ export function ValidatedRequirementsView({ initialRequirementId }: { initialReq
             </div>
           </div>
 
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              disabled={selectedRequirement?.validation_status !== "validated"}
-              onClick={() => router.push(`/story-refinement/ai-workflow?requirementId=${encodeURIComponent(effectiveRequirementId)}`)}
-            >
-              <SparklesIcon aria-hidden /> Generate User Stories
-            </Button>
-          </div>
         </CardContent>
       </Card>
+      <Button
+        asChild
+        className="fixed bottom-6 right-6 z-20 shadow-lg"
+        aria-label="Add a requirement"
+      >
+        <Link href="/story-refinement/requirements/new"><PlusIcon aria-hidden /> Add a requirement</Link>
+      </Button>
     </PageContainer>
   );
 }

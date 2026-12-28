@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SERModelWorkflow } from "../_components/SERModelWorkflow";
+import { DeveloperWorkflowView } from "../_components/DeveloperWorkflowView";
 
 export const metadata: Metadata = { title: "SER AI Workflow · Story Refinement" };
 
@@ -11,5 +11,5 @@ export default async function SERModelWorkflowPage({
 }) {
   const { requirementId } = await searchParams;
   const initialRequirementId = Array.isArray(requirementId) ? requirementId[0] : requirementId;
-  return <SERModelWorkflow initialRequirementId={initialRequirementId} />;
+  return <DeveloperWorkflowView initialRequirementId={initialRequirementId} initialStep={2} />;
 }
