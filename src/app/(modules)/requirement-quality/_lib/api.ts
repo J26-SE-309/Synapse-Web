@@ -10,16 +10,38 @@ export type QualityLabel =
   | "Poor"
   | "Needs Clarification";
 
+export type MultiwordAmbiguityCategory =
+  | "vague_expression"
+  | "unclear_reference";
+
 export interface QualityIssue {
   type: string;
   message: string;
   terms?: string[];
+  category?: string | null;
+  suggestion?: string | null;
+  confidence?: number | null;
+  category_scores?: Record<string, number>;
+  detection_method?: string | null;
+  span?: AmbiguitySpan | null;
+}
+
+export interface MultiwordAmbiguity {
+  phrase: string;
+  category: MultiwordAmbiguityCategory;
+  reason: string;
+  suggestion: string | null;
+  span: AmbiguitySpan;
+  confidence: number;
+  category_scores: Record<string, number>;
+  detection_method: string;
 }
 
 export interface QualityResult {
   label: QualityLabel;
   score: number;
   issues: QualityIssue[];
+  multiword_ambiguities: MultiwordAmbiguity[];
 }
 
 /* ============================================================
@@ -151,9 +173,6 @@ export interface AnalyzeRequirementInput {
 
 /**
  * Analyze a requirement using the existing API Gateway.
- *
- * Supports quality checking, unclear references,
- * and comparison with modified wording.
  */
 export function analyzeRequirement(
   input: AnalyzeRequirementInput,
@@ -216,11 +235,51 @@ export async function regenerateRequirement(
         message = error.detail;
       }
     } catch {
-      // Keep the default message if the response is not JSON.
+      // Keep the default message.
     }
 
     throw new Error(message);
   }
 
- return (await response.json()) as RequirementRegenerationOutput;
+  return (await response.json()) as RequirementRegenerationOutput;
+}
+
+/* ============================================================
+   GEMINI REGENERATION MEANING COMPARISON
+   ============================================================ */
+
+export type RegenerationComparisonDecision =
+  | "meaning_preserved"
+  | "meaning_changed"
+  | "needs_review";
+
+export interface RegenerationComparisonInput {
+  original_text: string;
+  regenerated_text: string;
+}
+
+export interface RegenerationComparisonOutput {
+  decision: RegenerationComparisonDecision;
+  meaning_preserved: boolean | null;
+  explanation: string;
+  changed_meaning: string[];
+  added_constraints: string[];
+  removed_information: string[];
+  recommendation: string;
+}
+
+/**
+ * Compare the original requirement with the regenerated
+ * requirement to determine whether the intended meaning is preserved.
+ */
+export function compareRegeneratedRequirement(
+  input: RegenerationComparisonInput,
+): Promise<RegenerationComparisonOutput> {
+  return gatewayFetch<RegenerationComparisonOutput>(
+    "api/v1/requirement-quality/compare-regeneration",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
 }
